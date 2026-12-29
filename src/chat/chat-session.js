@@ -57,7 +57,8 @@ export class Session {
     this.hist.push(...turn)
     const read = this.hist.length - from
     let t0 = performance.now()
-    while (this.pos < this.hist.length) {
+    for (;;) {
+      // asked after the last one too, a stop that came during it still counts
       if (stopped()) {
         // the message is taken back, the cache past it just gets written over
         const done = this.pos - from
@@ -65,6 +66,7 @@ export class Session {
         e.eng_rewind(start)
         return this.result('unread', 0, 0, done, performance.now() - t0)
       }
+      if (this.pos >= this.hist.length) break
       e.eng_step(this.hist[this.pos], this.pos + 1 === this.hist.length ? 1 : 0)
       on.reading?.(this.pos - from, read)
     }
@@ -201,16 +203,25 @@ export function serve(port) {
 const oops = (code, msg) => Object.assign(new Error(msg), { code })
 
 async function load(e, m, tell) {
-  const res = await fetch(m.tokenizer)
+  const lost = () => { throw oops('download', "couldn't download the tokenizer") }
+  const res = await fetch(m.tokenizer).catch(lost)
   if (!res.ok) throw oops('download', `couldn't download the tokenizer (${res.status})`)
-  const tok = new Uint8Array(await res.arrayBuffer())
+  const tok = new Uint8Array(await res.arrayBuffer().catch(lost))
   const p = e.alloc(tok.length)
   new Uint8Array(m.mem.buffer, p, tok.length).set(tok)
   if (e.tok_load(p, tok.length) !== 1) throw oops('model', "that isn't a tokenizer")
   const q = e.alloc(m.model.bytes)
-  await download(m.model, new Uint8Array(m.mem.buffer, q, m.model.bytes), tell)
-  const r = e.eng_load(q, m.model.bytes)
-  if (r !== 1) throw oops('model', r === 2 ? 'the model was made with a different tokenizer' : "that isn't a model file")
+  const copy = await download(m.model, new Uint8Array(m.mem.buffer, q, m.model.bytes), tell)
+  let r
+  try { r = e.eng_load(q, m.model.bytes) }
+  catch (err) {                        // out of memory, likely. an old copy has loaded before, leave it
+    if (!copy.cached) await copy.drop()
+    throw err
+  }
+  if (r !== 1) {
+    await copy.drop()
+    throw oops('model', r === 2 ? 'the model was made with a different tokenizer' : "that isn't a model file")
+  }
   const session = new Session(e, m.mem)
   // the helpers count themselves in; don't wait forever on one that never started
   const ready = new Int32Array(m.mem.buffer, 320, 1)
@@ -218,37 +229,49 @@ async function load(e, m, tell) {
   return session
 }
 
-// streams the model into wasm memory. the first time keeps a copy in the browser's cache
+// streams the model into wasm memory. the first time keeps a copy in the browser's cache,
+// drop() throws it out again if the file turns out to be no good
 async function download({ url, bytes }, view, tell) {
   let cache = null, res = null
-  try { cache = await caches.open(CACHE) } catch {}
-  if (cache) {
+  try {
+    cache = await caches.open(CACHE)
     res = await cache.match(url)
     if (res && +res.headers.get('content-length') !== bytes) { await cache.delete(url); res = null }
-  }
+  } catch { res = null }
   const cached = !!res
   let saved = null
+  // the copy needs this thread's event loop, which a reply blocks, and is lost if the chat
+  // is closed before it's done. it's a second or so behind, so wait for it (not forever)
+  const written = () => saved && Promise.race([saved, new Promise(r => setTimeout(r, 20000))])
+  const drop = async () => {
+    await written()
+    await cache?.delete(url).catch(() => {})
+  }
   if (!res) {
     try { res = await fetch(url) } catch { throw oops('download', "couldn't download the model") }
     if (!res.ok) throw oops('download', `couldn't download the model (${res.status})`)
     if (cache) saved = cache.put(url, res.clone()).catch(() => {})   // (a full disk just means no copy)
   }
-  const reader = res.body.getReader()
-  let got = 0, last = 0
-  for (;;) {
-    const { done, value } = await reader.read().catch(() => { throw oops('download', 'the download broke off') })
-    if (done) break
-    if (got + value.length > bytes) throw oops('download', `the model file is bigger than the ${bytes} bytes it should be`)
-    view.set(value, got)
-    got += value.length
-    const now = performance.now()
-    if (now - last > 100) { tell('progress', got, bytes, cached); last = now }
+  try {
+    const reader = res.body.getReader()
+    let got = 0, last = 0
+    for (;;) {
+      const { done, value } = await reader.read().catch(() => { throw oops('download', 'the download broke off') })
+      if (done) break
+      if (got + value.length > bytes) throw oops('download', `the model file is bigger than the ${bytes} bytes it should be`)
+      view.set(value, got)
+      got += value.length
+      const now = performance.now()
+      if (now - last > 100) { tell('progress', got, bytes, cached); last = now }
+    }
+    if (got !== bytes) throw oops('download', 'the download stopped early')
+    tell('progress', got, bytes, cached)
+  } catch (err) {
+    await drop()
+    throw err
   }
-  if (got !== bytes) throw oops('download', 'the download stopped early')
-  tell('progress', got, bytes, cached)
-  // the copy needs this thread's event loop, which a reply blocks, and is lost if the chat
-  // is closed before it's done. it's a second or so behind, so wait for it (not forever)
-  if (saved) await Promise.race([saved, new Promise(r => setTimeout(r, 20000))])
+  await written()
+  return { cached, drop }
 }
 
 // ---- the page
@@ -269,7 +292,7 @@ export async function open({ worker, engine, tokenizer, model, threads = goodThr
     throw oops('isolation', "the page isn't cross-origin isolated, so it can't share memory with its threads")
   const res = await fetch(engine, { signal }).catch(() => { throw oops(signal?.aborted ? 'closed' : 'download', "couldn't download the engine") })
   if (!res.ok) throw oops('download', `couldn't download the engine (${res.status})`)
-  const file = await res.arrayBuffer()
+  const file = await res.arrayBuffer().catch(() => { throw oops(signal?.aborted ? 'closed' : 'download', "couldn't download the engine") })
   const module = await WebAssembly.compile(file).catch(() => { throw oops('simd', "this browser can't run the engine, it needs webassembly simd and threads") })
   // the model, its kv cache and buffers all live in one shared memory
   const pages = Math.min(65536, Math.ceil((model.bytes * 1.3 + (256 << 20)) / 65536))
@@ -320,6 +343,7 @@ export async function open({ worker, engine, tokenizer, model, threads = goodThr
     get busy() { return sending !== 0 },
     // resolves when the reply is over, however it ended
     async send(text, opts, on) {
+      if (dead) throw dead            // sending is only cleared a moment after close()
       if (sending) throw oops('busy', 'still busy with the last message')
       const p = call('send', { text, opts }, on)
       sending = last
