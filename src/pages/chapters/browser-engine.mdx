@@ -16,8 +16,8 @@ module by hand in WebAssembly's text format, `site\engine.wat`, and assemble it 
 Binary Toolkit, which does the job NASM does for the x86 code. It's a port of [the x86 engine](/chapters/cpu-engine) and
 [tokenizer](/chapters/tokenizer) and reads the same model files and the same `tokenizer.bin`. JavaScript is only glue: the
 interface, the download, and the loop that calls the engine's exports. I built it before I made the x86 engine faster, so the
-comparisons here are with that engine as it was then. The page runs a slightly newer build than the one on GitHub, with a
-repetition penalty and a way to take back a message that was only half read.
+comparisons here are with that engine as it was then. Since then it has gained a repetition penalty and a way to take
+back a message that was only half read.
 
 ## One memory, many workers
 
