@@ -1,0 +1,14 @@
+---
+// a page of text that isn't a chapter. frontmatter: title, and lead if it has one
+import Base from './Base.astro'
+const { frontmatter } = Astro.props
+---
+<Base>
+  <article class="sheet">
+    <div class="doc">
+      <h1>{frontmatter.title}</h1>
+      {frontmatter.lead && <p class="lead">{frontmatter.lead}</p>}
+      <slot />
+    </div>
+  </article>
+</Base>

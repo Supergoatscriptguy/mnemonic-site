@@ -1,44 +1,64 @@
-@import '@fontsource-variable/source-serif-4/opsz.css';
-@import '@fontsource-variable/source-serif-4/opsz-italic.css';
-@import '@fontsource-variable/source-sans-3';
-@import '@fontsource-variable/jetbrains-mono';
+@import '@fontsource-variable/atkinson-hyperlegible-next';
+@import '@fontsource-variable/atkinson-hyperlegible-next/wght-italic.css';
+@import '@fontsource-variable/atkinson-hyperlegible-mono';
+
+/* a page is set the way assembly is typed: labels start at the left edge, everything
+   under them is indented one stop, and comments sit in a column on the right.
+   blue is code that runs on the cpu, copper is the gpu, green is what you can click */
 
 :root {
-  --bg: #f6f2ea;
-  --text: #24211d;
-  --muted: #6c655b;
-  --rule: #dcd4c6;
-  --tint: #ede7dc;
-  --link: #2b4f80;
-  --serif: 'Source Serif 4 Variable', Georgia, serif;
-  --sans: 'Source Sans 3 Variable', system-ui, sans-serif;
-  --mono: 'JetBrains Mono Variable', ui-monospace, monospace;
-  --main: 37rem;
-  --side: 17rem;
-  --gap: 3rem;
+  --paper: #fcfdfb;
+  --band: #e8f1e9;
+  --ink: #17211c;
+  --muted: #54635a;
+  --rule: #b5c7ba;
+  --cpu: #2458b8;
+  --gpu: #a8480c;
+  --cpu-wash: #dbe6fa;
+  --gpu-wash: #f8e3d3;
+  --green: #1d6a42;
   color-scheme: light;
-}
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --bg: #1a1916;
-    --text: #e7e1d6;
-    --muted: #a0988b;
-    --rule: #37332d;
-    --tint: #23211d;
-    --link: #9ab6dc;
-    color-scheme: dark;
-  }
+  --text: 'Atkinson Hyperlegible Next Variable', 'Segoe UI', system-ui, sans-serif;
+  --mono: 'Atkinson Hyperlegible Mono Variable', ui-monospace, Consolas, monospace;
+
+  --stop: 5rem;
+  --measure: 41rem;
+  --gap: 3rem;
+  --side: 17rem;
+  --page: calc(var(--stop) + var(--measure) + var(--gap) + var(--side));
+  --edge: 1.75rem;
 }
 
 :root[data-theme='dark'] {
-  --bg: #1a1916;
-  --text: #e7e1d6;
-  --muted: #a0988b;
-  --rule: #37332d;
-  --tint: #23211d;
-  --link: #9ab6dc;
+  --paper: #121815;
+  --band: #1b2520;
+  --ink: #dde6df;
+  --muted: #96a79c;
+  --rule: #3a4b41;
+  --cpu: #6f9bf5;
+  --gpu: #d9823f;
+  --cpu-wash: #1f2c46;
+  --gpu-wash: #3a281b;
+  --green: #7fcf9f;
   color-scheme: dark;
+}
+
+/* the same values again for people without javascript */
+@media (scripting: none) and (prefers-color-scheme: dark) {
+  :root {
+    --paper: #121815;
+    --band: #1b2520;
+    --ink: #dde6df;
+    --muted: #96a79c;
+    --rule: #3a4b41;
+    --cpu: #6f9bf5;
+    --gpu: #d9823f;
+    --cpu-wash: #1f2c46;
+    --gpu-wash: #3a281b;
+    --green: #7fcf9f;
+    color-scheme: dark;
+  }
 }
 
 *,
@@ -48,330 +68,932 @@
 }
 
 html {
-  -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  scroll-padding-top: 1.5rem;
 }
 
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font: 400 19px/1.62 var(--serif);
-  font-optical-sizing: auto;
-  font-variant-numeric: oldstyle-nums proportional-nums;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1.125rem/1.6 var(--text);
   overflow-wrap: break-word;
-}
-
-a {
-  color: var(--link);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-  text-decoration-color: color-mix(in srgb, var(--link) 45%, transparent);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--link) 22%, transparent);
+  background: color-mix(in srgb, var(--green) 26%, transparent);
 }
 
 :focus-visible {
-  outline: 2px solid var(--link);
+  outline: 2px solid var(--green);
   outline-offset: 3px;
 }
 
-/* the page: a main column, and a margin on the right for notes, captions and facts */
-.frame {
-  max-width: calc(var(--main) + var(--gap) + var(--side));
-  margin: 0 auto;
-  padding: 0 28px;
-  box-sizing: content-box;
+/* the page */
+
+.sheet {
+  width: 100%;
+  max-width: calc(var(--page) + 2 * var(--edge));
+  margin-inline: auto;
+  padding-inline: var(--edge);
 }
 
-.main {
-  max-width: var(--main);
+.top,
+.bottom {
+  background: var(--band);
+  font-size: 1rem;
 }
 
-header.site {
-  display: flex;
-  align-items: baseline;
-  gap: 24px;
-  padding-top: 30px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--rule);
-}
-
-header.site .name {
-  font: 600 1.2rem var(--serif);
-  color: var(--text);
-  text-decoration: none;
-}
-
-header.site nav {
+.top .sheet {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 22px;
-  margin-left: auto;
-  font: 15.5px var(--sans);
+  align-items: center;
+  column-gap: 2.25rem;
 }
 
-header.site nav a {
-  color: var(--muted);
+.top a,
+.top button {
+  color: var(--ink);
   text-decoration: none;
-}
-
-main {
-  padding-top: 64px;
-  padding-bottom: 110px;
-}
-
-footer.site {
-  padding-top: 22px;
-  padding-bottom: 56px;
-  border-top: 1px solid var(--rule);
-  color: var(--muted);
-  font: 15px/1.6 var(--sans);
-}
-
-footer.site a {
-  color: var(--muted);
-}
-
-.theme {
-  border: 0;
+  padding-block: 0.95rem;
   background: none;
-  padding: 0;
+}
+
+.top a:hover,
+.top button:hover {
+  box-shadow: inset 0 -3px var(--rule);
+}
+
+.top .name {
+  font-weight: 700;
+  font-size: 1.125rem;
+}
+
+.top .name span {
   color: var(--muted);
+  font-weight: 400;
+}
+
+.top nav {
+  display: flex;
+  gap: 1.6rem;
+}
+
+.top [aria-current] {
+  font-weight: 700;
+  box-shadow: inset 0 -3px var(--ink);
+}
+
+.top .more {
+  display: flex;
+  gap: 1.6rem;
+  margin-left: auto;
+}
+
+.top .theme {
+  position: relative;
+  border: 0;
   font: inherit;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
   cursor: pointer;
 }
 
-/* type */
+.theme .to-light,
+[data-theme='dark'] .theme .to-dark {
+  display: none;
+}
+
+[data-theme='dark'] .theme .to-light {
+  display: inline;
+}
+
+@media (scripting: none) {
+  .top .theme {
+    display: none;
+  }
+}
+
+main {
+  flex: 1;
+}
+
+.bottom {
+  color: var(--muted);
+}
+
+.bottom .sheet {
+  padding-block: 1.6rem 2rem;
+}
+
+.bottom p {
+  margin: 0;
+  padding-left: var(--stop);
+}
+
+.skip {
+  position: absolute;
+  left: -100vw;
+}
+
+.skip:focus {
+  left: 0.5rem;
+  top: 0.5rem;
+  background: var(--paper);
+  padding: 0.4rem 0.8rem;
+  z-index: 2;
+}
+
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* writing. .doc holds a page's text: its children are indented one stop and kept to
+   the measure, h1 and h2 hang back to the left edge */
+
+.doc {
+  padding-block: 4.5rem 6rem;
+  padding-left: var(--stop);
+}
+
+.doc::after {
+  content: '';
+  display: block;
+  clear: both;
+}
+
+.doc > * {
+  max-width: var(--measure);
+}
+
+.doc > :is(h1, h2, .wide, .listing, .excerpt, .said) {
+  margin-left: calc(-1 * var(--stop));
+  max-width: none;
+}
+
+.doc > section {
+  max-width: none;
+}
+
+.doc > section > * {
+  max-width: var(--measure);
+}
+
+.doc > section > :is(h2, .wide, .excerpt, .said) {
+  margin-left: calc(-1 * var(--stop));
+  max-width: none;
+}
 
 h1,
 h2,
 h3 {
-  font-family: var(--serif);
-  font-weight: 600;
-  line-height: 1.2;
   margin: 0;
-  font-variant-numeric: lining-nums;
+  font-weight: 700;
+  line-height: 1.14;
+  word-spacing: -0.06em;
   text-wrap: balance;
 }
 
-p,
-li,
-figcaption,
-.note {
-  text-wrap: pretty;
-}
-
 h1 {
-  font-size: 2.6rem;
-  margin-bottom: 1.6rem;
+  font-size: 3.25rem;
+  letter-spacing: -0.022em;
+  line-height: 1.06;
+  margin-bottom: 1.5rem;
 }
 
 h2 {
-  font-size: 1.5rem;
-  margin: 3.4rem 0 0.9rem;
+  font-size: 1.75rem;
+  letter-spacing: -0.012em;
+  margin: 4rem 0 1rem;
 }
 
 h3 {
-  font-size: 1.15rem;
-  margin: 2.2rem 0 0.5rem;
+  font-size: 1.25rem;
+  margin: 2.4rem 0 0.6rem;
 }
 
 p,
 ul,
 ol,
 dl,
-table,
-pre,
-figure,
 blockquote {
-  margin: 0 0 1.15rem;
+  margin: 0 0 1.2rem;
+}
+
+p,
+li,
+dd,
+figcaption {
+  text-wrap: pretty;
 }
 
 ul,
 ol {
-  padding-left: 1.3rem;
+  padding-left: 1.35rem;
 }
 
 li {
-  margin: 0.3rem 0;
+  margin-block: 0.35rem;
+}
+
+li::marker {
+  color: var(--muted);
+}
+
+a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--green);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+  text-decoration-skip-ink: auto;
+}
+
+a:hover {
+  color: var(--green);
 }
 
 strong {
-  font-weight: 600;
+  font-weight: 700;
 }
 
 blockquote {
-  padding-left: 20px;
-  border-left: 1px solid var(--rule);
-  font-style: italic;
+  padding-left: 1.35rem;
+  border-left: 3px solid var(--rule);
+}
+
+.lead {
+  font-size: 1.3125rem;
+  line-height: 1.5;
+}
+
+.muted {
   color: var(--muted);
 }
 
-blockquote p:last-child {
+/* the link to a heading shows up in the indent, where the line number would be */
+.anchor {
+  color: var(--muted);
+  font-weight: 400;
+  text-decoration: none;
+  margin-left: 0.4em;
+  opacity: 0;
+}
+
+:is(h2, h3):hover .anchor,
+.anchor:focus-visible {
+  opacity: 1;
+}
+
+/* comments: on the right where there's room, in the text where there isn't */
+.note {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--muted);
+  margin: 0 0 1.2rem;
+  padding-left: 1.1em;
+  text-indent: -1.1em;
+}
+
+.note::before {
+  content: ';';
+  display: inline-block;
+  width: 1.1em;
+  text-indent: 0;
+  font-family: var(--mono);
+}
+
+.note > * {
+  text-indent: 0;
+}
+
+/* somebody talking: the name where a label goes, the words at the stop */
+.said {
+  display: grid;
+  grid-template-columns: var(--stop) minmax(0, var(--measure));
+  margin-block: 0 1.4rem;
+}
+
+.said > b {
+  font-size: 0.9375rem;
+  line-height: 1.8rem;
+}
+
+.said > div > :last-child {
   margin-bottom: 0;
 }
 
-/* side notes: in the margin on a wide screen, in the flow on a narrow one */
-.note {
-  font: 14.5px/1.55 var(--sans);
-  color: var(--muted);
-  margin: 0 0 1.15rem;
+.said > .note {
+  grid-column: 2;
+  margin: 0.6rem 0 0;
 }
 
-.note a {
-  color: var(--muted);
+.said .listing {
+  margin-block: 0 1rem;
 }
 
-@media (min-width: 1000px) {
-  .note {
-    float: right;
-    clear: right;
-    width: var(--side);
-    margin: 0.35rem calc(-1 * (var(--side) + var(--gap))) 1rem 0;
-  }
+.said .listing .line {
+  padding-inline: 1rem;
 }
 
 /* code */
 
 code,
+kbd,
 pre {
   font-family: var(--mono);
-  font-variant-numeric: normal;
 }
 
 :not(pre) > code {
-  font-size: 0.8em;
-  background: var(--tint);
-  padding: 0.1em 0.3em;
-  border-radius: 2px;
+  font-size: 0.94em;
   overflow-wrap: anywhere;
 }
 
+/* an instruction stays in one piece, only a long path may break */
+:not(pre) > code.short,
+:is(th, td) code {
+  overflow-wrap: normal;
+  white-space: nowrap;
+}
+
 pre {
-  background: var(--tint) !important;
-  padding: 16px 18px;
+  margin: 0;
+}
+
+.listing {
+  --c-text: var(--ink);
+  --reg: var(--cpu);
+  --row: 1.5rem;
   overflow-x: auto;
-  font-size: 13.5px;
-  line-height: 1.6;
-  border-radius: 2px;
+  font-size: 0.90625rem;
+  line-height: var(--row);
+  margin-block: 1.6rem 2rem;
+  tab-size: 4;
 }
 
-.astro-code,
-.astro-code span {
-  color: var(--shiki-light);
+.listing[data-language='ptx'] {
+  --reg: var(--gpu);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) .astro-code,
-  :root:not([data-theme='light']) .astro-code span {
-    color: var(--shiki-dark);
-  }
+/* three lines green, three lines white, like the paper assembler listings came on.
+   it leads the eye from an instruction to its comment. a listing with marked lines
+   goes without, so that only the marks stand out */
+.listing > code {
+  display: grid;
+  width: max-content;
+  min-width: 100%;
+  background: repeating-linear-gradient(var(--band) 0 calc(3 * var(--row)), var(--paper) 0 calc(6 * var(--row)));
 }
 
-:root[data-theme='dark'] .astro-code,
-:root[data-theme='dark'] .astro-code span {
-  color: var(--shiki-dark);
+.listing.marked > code {
+  background: none;
 }
 
-/* tables and figures use the sans, with lining figures that line up */
+.listing .line {
+  min-height: var(--row);
+  padding-inline: var(--stop) 1rem;
+}
+
+.listing.numbered .line {
+  padding-left: 0;
+}
+
+.listing .line::before {
+  color: var(--muted);
+}
+
+.listing.numbered .line::before {
+  content: attr(data-n);
+  display: inline-block;
+  width: calc(var(--stop) - 1.4rem);
+  margin-right: 1.4rem;
+  text-align: right;
+}
+
+.listing .mark {
+  background: var(--cpu-wash);
+}
+
+.listing[data-language='ptx'] .mark {
+  background: var(--gpu-wash);
+}
+
+.listing .mark::before {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.listing .comment {
+  color: var(--muted);
+}
+
+.listing :is(.label, .op) {
+  font-weight: 700;
+}
+
+.listing .reg {
+  color: var(--reg);
+}
+
+.listing .dir {
+  font-style: italic;
+}
+
+.excerpt {
+  margin-block: 1.8rem 2.2rem;
+}
+
+.excerpt .listing {
+  margin-block: 0;
+}
+
+.excerpt figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  align-items: baseline;
+  padding-left: var(--stop);
+  margin: 0 0 0.6rem;
+}
+
+.excerpt figcaption > span:first-child {
+  max-width: var(--measure);
+}
+
+.excerpt .lang {
+  flex: none;
+}
+
+/* figures and tables */
+
+figure {
+  margin: 2.2rem 0 2.4rem;
+}
+
+figcaption,
+caption {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+figcaption {
+  margin-top: 0.8rem;
+}
+
+figure svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.wide > figcaption {
+  padding-left: var(--stop);
+  max-width: calc(var(--stop) + var(--measure));
+}
+
+/* what the drawings share. text is sized in the svg's own units, so draw at the width
+   it will have on the page: 656 in the text column, 1056 for a wide one */
+svg text {
+  font: 400 15px var(--text);
+  fill: var(--ink);
+}
+
+svg .m {
+  font-family: var(--mono);
+  font-size: 14px;
+}
+
+svg .b {
+  font-weight: 700;
+}
+
+svg .q {
+  fill: var(--muted);
+}
+
+svg .cpu {
+  fill: var(--cpu);
+}
+
+svg .gpu {
+  fill: var(--gpu);
+}
+
+svg .band {
+  fill: var(--band);
+}
+
+svg .cpu-wash {
+  fill: var(--cpu-wash);
+}
+
+svg .gpu-wash {
+  fill: var(--gpu-wash);
+}
+
+svg .ln {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+svg .hair {
+  fill: none;
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+
+svg :is(.ln, .hair).cpu {
+  fill: none;
+  stroke: var(--cpu);
+}
+
+svg :is(.ln, .hair).gpu {
+  fill: none;
+  stroke: var(--gpu);
+}
+
+/* drawings come in two sizes, so the text in them stays readable on a phone */
+.small {
+  display: none;
+}
+
+.table {
+  overflow-x: auto;
+  margin-block: 1.6rem 2rem;
+}
 
 table {
-  width: 100%;
   border-collapse: collapse;
-  font: 16px/1.5 var(--sans);
-  font-variant-numeric: lining-nums tabular-nums;
+  width: 100%;
+  font-size: 1rem;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+caption {
+  caption-side: bottom;
+  text-align: left;
+  padding-top: 0.8rem;
 }
 
 th,
 td {
   text-align: left;
-  font-weight: 400;
-  padding: 8px 16px 8px 0;
-  border-bottom: 1px solid var(--rule);
   vertical-align: top;
+  padding: 0.5rem 1.5rem 0.5rem 0.75rem;
+}
+
+:is(th, td):last-child {
+  padding-right: 0.75rem;
+}
+
+/* markdown marks right-aligned columns with the old attribute */
+:is(th, td)[align='right'],
+:is(th, td)[style*='right'] {
+  text-align: right;
+  white-space: nowrap;
 }
 
 th {
-  color: var(--muted);
-  border-bottom-color: var(--muted);
+  font-weight: 700;
 }
 
-figure {
-  margin: 2.2rem 0;
+thead th {
+  vertical-align: bottom;
+  border-bottom: 2px solid var(--ink);
 }
 
-figcaption {
-  font: 14.5px/1.55 var(--sans);
-  color: var(--muted);
-  margin-top: 10px;
+/* a line under every row, or bands from seven rows on, where the eye needs them */
+tbody tr {
+  border-bottom: 1px solid var(--rule);
 }
 
-/* buttons */
+tr > :first-child {
+  padding-left: 0;
+}
+
+table:has(tbody > tr:nth-child(7)) {
+  tbody tr {
+    border-bottom: 0;
+  }
+
+  tbody tr:nth-child(odd) {
+    background: var(--band);
+  }
+
+  tr > :first-child {
+    padding-left: 0.75rem;
+  }
+}
+
+/* things to press */
 
 .btn {
   display: inline-block;
-  padding: 9px 18px;
+  padding: 0.7rem 1.25rem;
   border: 0;
-  border-radius: 3px;
-  background: var(--text);
-  color: var(--bg);
-  font: 500 16px var(--sans);
+  border-radius: 2px;
+  background: var(--green);
+  color: var(--paper);
+  font: 700 1.125rem/1.3 var(--text);
+  text-decoration: none;
   cursor: pointer;
+}
+
+.btn:hover {
+  background: var(--ink);
+  color: var(--paper);
 }
 
 .btn:disabled {
-  background: var(--rule);
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--rule);
   color: var(--muted);
   cursor: default;
 }
 
-.textbtn {
+.link {
   border: 0;
-  background: none;
   padding: 0;
-  color: var(--link);
+  background: none;
+  color: inherit;
   font: inherit;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-  text-decoration-color: color-mix(in srgb, var(--link) 45%, transparent);
+  text-decoration: underline 2px var(--green);
+  text-underline-offset: 0.2em;
   cursor: pointer;
 }
 
-.textbtn:disabled {
+.link:hover {
+  color: var(--green);
+}
+
+.link:disabled {
   color: var(--muted);
+  text-decoration-color: var(--rule);
   cursor: default;
 }
 
-@media (max-width: 640px) {
+/* widths */
+
+@media (min-width: 1180px) {
+  .note {
+    float: right;
+    clear: right;
+    width: var(--side);
+    margin-top: 0.15rem;
+  }
+
+  .doc > :is(h2, .wide, .listing, .excerpt),
+  .doc > section > :is(h2, .wide, .excerpt) {
+    clear: both;
+  }
+
+  .said {
+    grid-template-columns: var(--stop) minmax(0, var(--measure)) calc(var(--gap) + var(--side));
+  }
+
+  .said > .note {
+    grid-column: 3;
+    float: none;
+    margin: 0.15rem 0 0 var(--gap);
+  }
+
+  /* a line that's too long goes on under itself, one tab in */
+  .listing > code {
+    width: 100%;
+  }
+
+  .listing .line {
+    white-space: pre-wrap;
+  }
+
+  .listing.numbered .line {
+    padding-left: calc(var(--stop) + 4ch);
+    text-indent: calc(-1 * var(--stop) - 4ch);
+  }
+
+  .listing.numbered .line::before {
+    text-indent: 0;
+  }
+}
+
+@media (max-width: 1179px) {
+  :root {
+    --page: calc(var(--stop) + var(--measure));
+    --stop: 3.5rem;
+  }
+
+  .doc > .note,
+  .doc > section > .note {
+    max-width: var(--measure);
+  }
+
+  .wrap .listing > code {
+    width: 100%;
+  }
+
+  .wrap .listing.numbered .line {
+    white-space: pre-wrap;
+    padding-left: calc(var(--stop) + 4ch);
+    text-indent: calc(-1 * var(--stop) - 4ch);
+  }
+
+  .wrap .listing.numbered .line::before {
+    text-indent: 0;
+  }
+}
+
+@media (max-width: 720px) {
+  :root {
+    --stop: 0rem;
+    --edge: 1.25rem;
+  }
+
   body {
-    font-size: 18px;
+    font-size: 1.0625rem;
   }
+
+  .doc {
+    padding-block: 2.5rem 4rem;
+  }
+
   h1 {
-    font-size: 2rem;
+    font-size: 2.375rem;
+    margin-bottom: 1.1rem;
   }
-  .frame {
-    padding: 0 20px;
+
+  h2 {
+    font-size: 1.5rem;
+    margin-top: 3rem;
   }
-  header.site {
-    flex-wrap: wrap;
+
+  .lead {
+    font-size: 1.1875rem;
   }
-  header.site nav {
-    margin-left: 0;
+
+  .top .sheet {
+    column-gap: 1.25rem;
   }
-  main {
-    padding-top: 40px;
+
+  .top .name {
+    padding-bottom: 0.35rem;
   }
-  table {
+
+  .top .more {
+    gap: 1.25rem;
+  }
+
+  .top .word {
+    position: absolute;
+    left: 0;
+    width: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .top .more :is(a, button) {
+    padding-bottom: 0.35rem;
+  }
+
+  .top nav {
+    order: 1;
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .top nav a {
+    padding-block: 0.6rem 0.8rem;
+  }
+
+  /* listings run to both edges of the screen, without line numbers */
+  .listing {
+    --row: 1.35rem;
+    font-size: 0.8125rem;
+    margin-inline: calc(-1 * var(--edge));
+  }
+
+  .listing .line,
+  .listing.numbered .line {
+    padding-left: var(--edge);
+  }
+
+  .wrap .listing.numbered .line {
+    overflow-wrap: anywhere;
+    padding-left: calc(var(--edge) + 4ch);
+    text-indent: -4ch;
+  }
+
+  .listing.numbered .line::before {
+    content: none;
+  }
+
+  .doc > .listing,
+  .doc > section > .listing {
+    margin-left: calc(-1 * var(--edge));
+  }
+
+  figure .big {
+    display: none;
+  }
+
+  figure .small {
     display: block;
-    overflow-x: auto;
-    white-space: nowrap;
+  }
+
+  .said {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .said > .note {
+    grid-column: 1;
+  }
+
+  .said .listing .line {
+    padding-inline: var(--edge);
+  }
+
+  .table table {
+    font-size: 0.9375rem;
+  }
+
+  .table :is(th, td) {
+    padding: 0.45rem 0.4rem;
+  }
+
+  .table thead th {
+    white-space: normal;
+  }
+
+  .table tr > :first-child {
+    padding-left: 0;
+  }
+
+  :not(.stack) > .table table:has(tbody > tr:nth-child(7)) tr > :first-child {
+    padding-left: 0.5rem;
+  }
+
+  /* a table of sentences: every row becomes a block, its first cell on top in bold */
+  .stack :is(table, tbody, tr, td) {
+    display: block;
+  }
+
+  .stack thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .stack .table tr {
+    padding: 0.7rem 0;
+  }
+
+  .stack .table table:has(tbody > tr:nth-child(7)) tr {
+    margin-inline: calc(-1 * var(--edge));
+    padding-inline: var(--edge);
+  }
+
+  .stack .table table tbody tr > * {
+    padding: 0;
+  }
+
+  .stack .table tr > :first-child {
+    padding: 0;
+    font-weight: 700;
+  }
+
+  .stack .table {
+    overflow: visible;
+  }
+
+  .stack code {
+    white-space: normal;
+  }
+}
+
+@media (max-width: 380px) {
+  .table table {
+    font-size: 0.875rem;
+  }
+
+  .table :is(th, td) {
+    padding-inline: 0.3rem;
+  }
+}
+
+@media print {
+  .top nav,
+  .top .more,
+  .copy {
+    display: none;
   }
 }

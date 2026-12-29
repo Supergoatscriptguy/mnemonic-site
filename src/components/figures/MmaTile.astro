@@ -1,0 +1,67 @@
+---
+// c = a b for one mma.sync.m16n8k16, with the cells one lane has in its registers filled in.
+// lane = 4g + t. a: rows g and g+8, k pairs 2t and 2t+8. b: column g, the same k. c: rows g
+// and g+8, columns 2t and 2t+1
+const g = 2
+const t = 1
+const alt =
+  'Three grids: A with 16 rows and 16 columns, B with 16 rows and 8 columns above C, which has 16 rows and 8 columns. Lane 9 holds four pairs of cells in rows 2 and 10 of A, two pairs in column 2 of B, and four single cells in rows 2 and 10 of C.'
+
+const draw = w => {
+  const big = w > 400
+  const s = big ? 18 : 11
+  const gap = big ? 34 : 24
+  const x0 = big ? 72 : 46
+  const y0 = 28
+  const xb = x0 + 16 * s + gap
+  const yc = y0 + 16 * s + gap
+  return { w, big, s, x0, y0, xb, yc, h: yc + 16 * s + 26 }
+}
+const cells = (rows, cols) => Array.from({ length: rows * cols }, (_, i) => [i % cols, Math.floor(i / cols)])
+---
+{[656, 350].map(draw).map(({ w, big, s, x0, y0, xb, yc, h }) => {
+  const at = (x, y, wide, tall) => ({ x, y, width: wide * s - 2, height: tall * s - 2 })
+  const mid = big ? 5 : 4
+  return (
+    <svg class={big ? 'big' : 'small'} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={alt}>
+      {cells(16, 16).map(([x, y]) => <rect class="band" {...at(x0 + x * s, yc + y * s, 1, 1)} />)}
+      {cells(16, 8).map(([x, y]) => <rect class="band" {...at(xb + x * s, y0 + y * s, 1, 1)} />)}
+      {cells(16, 8).map(([x, y]) => <rect class="band" {...at(xb + x * s, yc + y * s, 1, 1)} />)}
+
+      {[g, g + 8].map(r => [2 * t, 2 * t + 8].map(k => <rect class="gpu" {...at(x0 + k * s, yc + r * s, 2, 1)} />))}
+      {[2 * t, 2 * t + 8].map(k => <rect class="gpu" {...at(xb + g * s, y0 + k * s, 1, 2)} />)}
+      {[g, g + 8].map(r => [2 * t, 2 * t + 1].map(n => <rect class="gpu" {...at(xb + n * s, yc + r * s, 1, 1)} />))}
+
+      <text x="0" y="18" class="b">{big ? 'What lane 9 holds' : 'Lane 9'}</text>
+      {big ? (
+        <>
+          <text x="0" y="46">A: 4 registers, 2 bf16 in each</text>
+          <text x="0" y="70">B: 2 registers, 2 bf16 in each</text>
+          <text x="0" y="94">C: 4 registers, 1 fp32 in each</text>
+          <text x="0" y="130" class="q">9 = 4 × 2 + 1, so g = 2 and t = 1</text>
+        </>
+      ) : (
+        <>
+          <text x="0" y="42">g = 2, t = 1</text>
+          <text x="0" y="70">A: 4 registers</text>
+          <text x="0" y="92">B: 2 registers</text>
+          <text x="0" y="114">C: 4 floats</text>
+        </>
+      )}
+
+      <text x={xb} y="18"><tspan class="b">B</tspan>{big ? ', k down, n across' : ', k down'}</text>
+      <text x={x0} y={yc - (big ? 12 : 6)}><tspan class="b">A</tspan>{big ? ', rows down, k across' : ', k across'}</text>
+      <text x={xb + 8 * s + 8} y={yc + 14} class="b">C</text>
+      {[g, g + 8].map((r, i) => (
+        <text class="q" x={x0 - 8} y={yc + r * s + s / 2 + mid} text-anchor="end">{i ? 'g + 8' : 'g'}</text>
+      ))}
+      {[2 * t, 2 * t + 8].map((k, i) => (
+        <text class="q" x={x0 + (k + 1) * s - 1} y={yc + 16 * s + 17} text-anchor="middle">{i ? '2t + 8' : '2t'}</text>
+      ))}
+      <text class="q" x={xb + (2 * t + 1) * s - 1} y={yc + 16 * s + 17} text-anchor="middle">2t</text>
+      {big && [2 * t, 2 * t + 8].map((k, i) => (
+        <text class="q" x={xb + 8 * s + 8} y={y0 + (k + 1) * s + mid - 1}>{i ? '2t + 8' : '2t'}</text>
+      ))}
+    </svg>
+  )
+})}

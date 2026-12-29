@@ -1,0 +1,20 @@
+{
+  "name": "wat",
+  "scopeName": "source.wat",
+  "patterns": [
+    { "match": ";;.*$", "name": "comment.line.wat" },
+    { "begin": "\\(;", "end": ";\\)", "name": "comment.block.wat" },
+    { "match": "\"[^\"]*\"", "name": "string.wat" },
+    { "match": "\\$[\\w.$?!-]+", "name": "variable.register.wat" },
+    { "match": "(?<=\\()(?:local|global)\\.(?:get|set|tee)\\b", "name": "keyword.modifier.wat" },
+    {
+      "match": "(?<=\\()(module|func|param|result|local|global|export|import|memory|table|type|data|elem|mut|start|then|else)\\b(?!\\.)",
+      "name": "keyword.directive.wat"
+    },
+    {
+      "match": "(?<=\\()((?:[a-z]\\w*\\.)*)([a-z]\\w*)",
+      "captures": { "1": { "name": "keyword.modifier.wat" }, "2": { "name": "keyword.op.wat" } }
+    },
+    { "match": "(?<![\\w.])-?(?:0x[0-9a-fA-F_]+|\\d[\\d_]*(?:\\.\\d+)?(?:e[+-]?\\d+)?)\\b", "name": "constant.numeric.wat" }
+  ]
+}

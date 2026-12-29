@@ -1,0 +1,143 @@
+---
+// from a data file to a reply: seven steps, and which processor each one runs on.
+// a row on a wide screen, a column on a narrow one
+const steps = [
+  { name: 'Data', to: 'data', what: 'Unpacks the Parquet files into plain text', cpu: 'NASM', makes: '.docs' },
+  { name: 'Tokenizer', to: 'tokenizer', what: 'Cuts the text into pieces with numbers', cpu: 'NASM', makes: '.tok' },
+  { name: 'Training', to: 'pretraining', what: 'Eight days of it, for the 755M', cpu: 'NASM drives', gpu: 'PTX computes', makes: '.ckpt' },
+  { name: 'Chat tuning', to: 'chat-tuning', what: 'More training, on conversations', cpu: 'NASM drives', gpu: 'PTX computes', makes: '.ckpt' },
+  { name: 'Quantization', to: 'quantization', what: 'Stores the weights in 8 or 4 bits', cpu: 'NASM', makes: '.mnm' },
+  { name: 'CPU chat', to: 'cpu-engine', what: 'Writes the reply in a console', cpu: 'NASM', makes: 'a reply' },
+  { name: 'Browser chat', to: 'browser-engine', what: 'Writes the reply on a web page', cpu: 'WebAssembly', makes: 'a reply' },
+]
+---
+<ol class="path">
+  <li class="names" aria-hidden="true"><span></span><span>CPU</span><span>GPU</span><span>Makes</span></li>
+  {steps.map(s => (
+    <li>
+      <span class="step"><a href={`/chapters/${s.to}`}>{s.name}</a><span class="what">{s.what}<span class="lang">. {[s.cpu, s.gpu].filter(Boolean).join(', ')}</span></span></span>
+      <span class:list={['on', s.cpu && 'c']}><span>{s.cpu}</span></span>
+      <span class:list={['on', s.gpu && 'g']}><span>{s.gpu}</span></span>
+      <span class="makes">{s.makes?.startsWith('.') ? <code>{s.makes}</code> : s.makes}</span>
+    </li>
+  ))}
+</ol>
+
+<style>
+  .path {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 0.9375rem;
+    line-height: 1.35;
+    display: grid;
+    grid-template-columns: var(--stop) repeat(7, 1fr);
+    grid-template-rows: auto 2.6rem 2.6rem auto;
+    row-gap: 4px;
+  }
+  li {
+    margin: 0;
+    display: grid;
+    grid-row: 1 / 5;
+    grid-template-rows: subgrid;
+  }
+  .names > span {
+    align-self: center;
+    font-weight: 700;
+  }
+  .names > :last-child {
+    padding-top: 0.35rem;
+  }
+  .step {
+    padding: 0 0.7rem 0.8rem;
+  }
+  .step a {
+    display: block;
+    width: fit-content;
+    font-weight: 700;
+    font-size: 1.0625rem;
+    line-height: 1.2;
+    margin-bottom: 0.35rem;
+  }
+  .what {
+    display: block;
+    color: var(--muted);
+  }
+  .lang {
+    display: none;
+  }
+  .on {
+    display: flex;
+    align-items: center;
+    padding-inline: 0.7rem;
+  }
+  .c {
+    background: var(--cpu-wash);
+  }
+  .g {
+    background: var(--gpu-wash);
+  }
+  .makes {
+    padding: 0.35rem 0.7rem 0;
+  }
+  @media (max-width: 1179px) {
+    .path {
+      display: block;
+      font-size: 1rem;
+    }
+    .names {
+      display: flex;
+      gap: 1.2rem;
+      margin-bottom: 0.7rem;
+    }
+    .names > :is(:first-child, :last-child) {
+      display: none;
+    }
+    .names > span::before {
+      content: '';
+      display: inline-block;
+      width: 0.7rem;
+      height: 0.7rem;
+      margin-right: 0.4rem;
+      background: var(--cpu);
+    }
+    .names > :nth-child(3)::before {
+      background: var(--gpu);
+    }
+    .lang {
+      display: inline;
+      color: var(--ink);
+    }
+    li:not(.names) {
+      grid-template: 'c g step makes' auto / 0.7rem 0.7rem 1fr auto;
+      column-gap: 3px;
+    }
+    .step {
+      grid-area: step;
+      padding: 0.6rem 0.75rem 0.7rem;
+    }
+    .makes {
+      grid-area: makes;
+      padding-top: 0.6rem;
+    }
+    .on {
+      grid-row: 1;
+      padding: 0;
+    }
+    .on span {
+      display: none;
+    }
+    .on:nth-of-type(2) {
+      grid-area: c;
+    }
+    .on:nth-of-type(3) {
+      grid-area: g;
+    }
+    .c {
+      background: var(--cpu);
+    }
+    .g {
+      background: var(--gpu);
+    }
+  }
+</style>

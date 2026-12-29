@@ -1,0 +1,59 @@
+---
+// one int4 group of a .mnm file: 32 weights, the 16 bytes they go into, and their scale.
+// byte j has weight j in its low half and weight j + 16 in its high half
+const alt =
+  'Two rows of 16 numbers, the weights 0 to 15 and the weights 16 to 31. Under them 16 bytes. Each byte holds the two weights above it, weight j in its low 4 bits and weight j plus 16 in its high 4 bits. Beside the bytes is one 32-bit float, the scale of the group.'
+const cols = Array.from({ length: 16 }, (_, j) => j)
+const rows = [
+  [0, 'band', 'low 4 bits'],
+  [16, 'cpu-wash', 'high 4 bits'],
+]
+const draw = w => {
+  const big = w > 400
+  return { w, big, c: big ? 32 : 21.8, h: big ? 214 : 262 }
+}
+---
+{[656, 350].map(draw).map(({ w, big, c, h }) => (
+  <svg class={big ? 'big' : 'small'} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={alt}>
+    <text class="q" x="0" y="13">{big ? '32 weights by position, each rounded to a whole number from −8 to 7' : '32 weights by position, −8 to 7 each'}</text>
+    {rows.map(([first, fill, half], i) => (
+      <>
+        {cols.map(j => (
+          <>
+            <rect class={fill} x={j * c} y={24 + i * 34} width={c - 2} height="32" />
+            <text x={j * c + c / 2 - 1} y={45 + i * 34} text-anchor="middle">{first + j}</text>
+          </>
+        ))}
+        {big && <text class="q" x={16 * c + 14} y={45 + i * 34}>{half}</text>}
+      </>
+    ))}
+
+    <text class="q" x="0" y="127">{big ? 'in the file: 16 bytes, two weights in each' : 'in the file: 16 bytes, two weights each'}</text>
+    {cols.map(j => (
+      <>
+        {rows.map(([first, fill], i) => (
+          <>
+            <rect class={fill} x={j * c} y={138 + i * 26} width={c - 2} height="26" />
+            <text x={j * c + c / 2 - 1} y={156 + i * 26} text-anchor="middle">{first + j}</text>
+          </>
+        ))}
+        <rect class="ln" x={j * c + 0.75} y="138.75" width={c - 3.5} height="50.5" />
+      </>
+    ))}
+
+    {big ? (
+      <>
+        <rect class="ln" x={16 * c + 14.75} y="138.75" width="126.5" height="50.5" />
+        <text x={16 * c + 78} y="169" text-anchor="middle">scale, an f32</text>
+      </>
+    ) : (
+      <>
+        <rect class="ln" x="0.75" y="204.75" width={4 * c - 3.5} height="32.5" />
+        <text x={2 * c - 1} y="226" text-anchor="middle">scale</text>
+        <text class="q" x={4 * c + 10} y="226">one f32 for the group</text>
+      </>
+    )}
+    {big && <text class="q" x="0" y="210">byte 0</text>}
+    {big && <text class="q" x={16 * c - 2} y="210" text-anchor="end">byte 15</text>}
+  </svg>
+))}

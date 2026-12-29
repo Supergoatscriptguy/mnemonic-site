@@ -1,0 +1,10 @@
+---
+// what a model said, set like the chat page: who it was at the left edge, the words at the stop.
+// my remark goes in <Fragment slot="note">, to the right of it or under it on a narrow screen
+const { who } = Astro.props
+---
+<div class="said">
+  <b>{who}</b>
+  <div><slot /></div>
+  {Astro.slots.has('note') && <aside class="note"><slot name="note" /></aside>}
+</div>

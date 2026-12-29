@@ -1,0 +1,65 @@
+---
+// the forward pass of one layer as the kernels it launches, in order, with the residual
+// stream running past them. shaded in copper: kernels on the tensor cores
+const steps = [
+  { name: ['RMSNorm'], kernel: 'rmsnorm', from: true },
+  { name: ['QKV', 'matmul'], kernel: 'gemm_tc', mma: true },
+  { name: ['RoPE'], kernel: 'rope' },
+  { name: ['Attention'], kernel: 'flash_fwd', mma: true },
+  { name: ['Output', 'matmul'], kernel: 'gemm_tc', mma: true, add: true },
+  { name: ['RMSNorm'], kernel: 'rmsnorm', from: true },
+  { name: ['Up', 'matmul'], kernel: 'gemm_tc', mma: true },
+  { name: ['SwiGLU'], kernel: 'swiglu' },
+  { name: ['Down', 'matmul'], kernel: 'gemm_tc', mma: true, add: true },
+]
+const alt =
+  'One layer as nine kernel launches: RMSNorm, QKV matmul, RoPE, attention and the output matmul, whose result is added into the residual stream x, then RMSNorm, up matmul, SwiGLU and the down matmul, which adds into x again.'
+const W = 104
+const G = 15
+const top = 104
+const H = 58
+const mid = i => i * (W + G) + W / 2
+const row = i => 14 + i * 50
+---
+<svg class="big" viewBox="0 0 1056 226" role="img" aria-label={alt}>
+  <text x="0" y="16"><tspan class="b">x</tspan>, the residual stream</text>
+  <path class="ln" d="M0 38 H1050 M1042 32 L1051 38 L1042 44" />
+  {steps.map((s, i) => (
+    <>
+      <rect class={s.mma ? 'gpu-wash' : 'band'} x={i * (W + G)} y={top} width={W} height={H} />
+      {s.name.map((n, j) => (
+        <text x={mid(i)} y={top + H / 2 + 5 + (j - (s.name.length - 1) / 2) * 20} text-anchor="middle">{n}</text>
+      ))}
+      <text class="q m" x={mid(i)} y={top + H + 22} text-anchor="middle">{s.kernel}</text>
+      {s.from && <path class="ln" d={`M${mid(i)} 38 V${top - 3} M${mid(i) - 5} ${top - 10} L${mid(i)} ${top - 2} L${mid(i) + 5} ${top - 10}`} />}
+      {s.add ? (
+        <path class="ln" d={`M${mid(i)} ${top} V41 M${mid(i) - 5} 49 L${mid(i)} 41 L${mid(i) + 5} 49`} />
+      ) : (
+        <path class="ln" d={`M${i * (W + G) + W + 1} ${top + H / 2} h${G - 3} m-5 -4 l5 4 l-5 4`} />
+      )}
+      {s.add && <text x={mid(i) - 12} y="74" text-anchor="end">adds into x</text>}
+    </>
+  ))}
+  <path class="hair" d={`M0 196 V202 H${mid(4) + W / 2} V196 M${mid(5) - W / 2} 196 V202 H${mid(8) + W / 2} V196`} />
+  <text class="q" x={mid(2)} y="222" text-anchor="middle">the attention half</text>
+  <text class="q" x={(mid(6) + mid(7)) / 2} y="222" text-anchor="middle">the MLP half</text>
+</svg>
+
+<svg class="small" viewBox="0 0 350 490" role="img" aria-label={alt}>
+  <text class="b" x="0" y="12">x</text>
+  <path class="ln" d="M4 20 V482 M-2 475 L4 483 L10 475" />
+  {steps.map((s, i) => (
+    <>
+      <rect class={s.mma ? 'gpu-wash' : 'band'} x="62" y={row(i)} width="164" height="34" />
+      <text x="144" y={row(i) + 22} text-anchor="middle">{s.name.join(' ')}</text>
+      <text class="q m" x="240" y={row(i) + 22}>{s.kernel}</text>
+      {s.from && <path class="ln" d={`M4 ${row(i) + 17} H59 m-8 -5 l8 5 l-8 5`} />}
+      {s.add ? (
+        <path class="ln" d={`M62 ${row(i) + 17} H7 m8 -5 l-8 5 l8 5`} />
+      ) : (
+        <path class="ln" d={`M144 ${row(i) + 35} v12 m-4 -5 l4 5 l4 -5`} />
+      )}
+      {s.add && <text x="16" y={row(i) + 9}>add</text>}
+    </>
+  ))}
+</svg>

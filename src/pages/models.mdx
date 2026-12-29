@@ -1,0 +1,229 @@
+---
+layout: ../layouts/Page.astro
+title: The models
+lead: I’ve trained three sizes of Mnemonic so far. Here is which one to pick, what they sound like, and how to run them.
+---
+import { kit } from '../components/mdx.js'
+export const components = kit
+
+| | 126M | 300M | 755M |
+| --- | ---: | ---: | ---: |
+| Download, MB | 127 | 305 | 757 |
+| Memory, MB | 163 | 409 | 995 |
+| Tokens a second on my CPU | 540 | 220 | 85 |
+| Validation loss, lower is better | 3.101 | 2.841 | 2.633 |
+
+<Note>The sizes, the memory and the speed are for the int8 files, the ones I'd use. The memory is what the browser needs, and the speed is from `bin\chat` on a Core Ultra 7 265F, with 12 threads.</Note>
+
+The 755M knows the most, and it's the one to use if you can spare the memory. The 300M is less than half the download,
+writes more than twice as fast and is worse with facts. The 126M is the first version, small and quick, and the weakest.
+The quickest way to try one is [the chat page](/chat), which starts with the 300M.
+
+## What they say
+
+Here are four questions with the real answers of the two bigger models, word for word, mistakes included. I ran both in
+int8 on the CPU at temperature 0, with each question in a fresh chat and at most 220 tokens for a reply.
+
+### "Hi! Who are you?"
+
+<Said who="755M">
+Hi! I'm Mnemonic, an AI assistant. What can I help you with today?
+</Said>
+
+<Said who="300M">
+Hi! I'm Mnemonic, a compact AI assistant built entirely in hand-written assembly. What can I help you with today?
+</Said>
+
+### "Why is the sky blue?"
+
+<Said who="755M">
+The sky appears blue because of a phenomenon called \*\* Rayleigh scattering\*\*. When sunlight enters the Earth's
+atmosphere, it encounters nitrogen and oxygen molecules. Some of these molecules scatter the shorter, blue wavelengths
+of light more than the longer, red ones, leaving a blue glow.
+
+It's a bit like when you're in a fog and the water droplets scatter the light, creating a blue mist. The blue light is
+scattered more by the smaller droplets, so the mist is blue.
+
+<Fragment slot="note">The 755M has the right reason, Rayleigh scattering. The fog comparison it adds is wrong, since fog scatters every color about the same. The stray asterisks are its own.</Fragment>
+</Said>
+
+<Said who="300M">
+The sky is blue because of **radiation from the sun**. When sunlight enters the Earth's atmosphere, it reflects off the
+oceans, mountains, and land, scattering some of that radiation back into space. This scattering is what gives the sky
+its blue color.
+
+<Fragment slot="note">The 300M has it wrong. Light bouncing off the oceans has nothing to do with it.</Fragment>
+</Said>
+
+### "Write a Python function that checks whether a number is prime."
+
+<Said who="755M">
+```python
+def is_prime(n):
+    if n <= 1:
+        return False
+    for i in range(2, int(n ** 0.5) + 1):
+        if n % i == 0:
+            return False
+    return True
+```
+
+This function works by checking if the input number `n` is divisible by any number from 2 to the square root of `n`. If
+it is, then `n` is not prime. Otherwise, it is prime. The reason we only need to check up to the square root of `n` is
+that a larger factor of `n` would be a multiple of a smaller factor that has already been checked.
+
+<Fragment slot="note">Both functions are right.</Fragment>
+</Said>
+
+<Said who="300M">
+```python
+def is_prime(n):
+    if n < 2:
+        return False
+    for i in range(2, int(n**0.5) + 1):
+        if n % i == 0:
+            return False
+    return True
+```
+
+This function works by checking if the input number `n` is divisible by any number from 2 to the square root of `n`. If
+it finds any divisor, it immediately returns `False`. If it doesn't find any divisors, it returns `True`. *(cut)*
+</Said>
+
+### "What is 17 times 23?"
+
+<Said who="755M">
+To solve this problem, we need to determine the value of 17. We are given that 17 times 23 equals 1780. To find the value
+of 1780, we can use the formula for the sum of an arithmetic series:
+
+1780 = 3 \* 17 + 17 \* 17 + 17 \* 17 + 17 \* 17 + 17 \* 17 *(cut)*
+
+<Fragment slot="note">It's 391. Both go on repeating themselves until the 220 tokens are used up.</Fragment>
+</Said>
+
+<Said who="300M">
+To convert 17 times 23 to a decimal, we can use the formula for the sum of an arithmetic series: 17 \* (n/2) + 1.
+
+In this case, n = 17, a = 23, and n/2 = 5. So, the sum is 17 \* (5/2) + 1 = 17 \* 5/2 + 1 = 17 \* 5/2 = 17 \* 5/2 = 17 \* 5/2 *(cut)*
+</Said>
+
+When I checked 589 replies of the 755M, a bit under half held up. I haven't counted for the smaller ones. Where the rest
+go wrong is in [Teaching it to chat](/chapters/chat-tuning#whats-still-wrong).
+
+## Run it in Ollama
+
+The plain name gives you the 755M:
+
+<Run cmd="ollama run supergoatscriptguy/mnemonic" />
+
+<Note>The plain name is the same file as `:755m`. F16 is the 16-bit version, which I put there for reference.</Note>
+
+For another model or format, put its tag after the name, as in `ollama run supergoatscriptguy/mnemonic:300m-q4_0`. Q8_0
+stores a weight in 8 bits, Q4_0 in 4.
+
+| | Q8_0 | Q4_0 | F16 |
+| --- | --- | --- | --- |
+| 755M | `:755m`<br />803 MB | `:755m-q4_0`<br />451 MB | `:755m-f16`<br />1.5 GB |
+| 300M | `:300m`<br />324 MB | `:300m-q4_0`<br />189 MB | `:300m-f16`<br />610 MB |
+| 126M | `:126m`<br />135 MB | `:126m-q4_0`<br />85 MB | `:126m-f16`<br />253 MB |
+
+### If it starts to repeat itself
+
+The published tags have no repetition penalty, and a long answer can get stuck in a loop. These two lines, typed at
+Ollama's prompt, stop most of that:
+
+<Run cmd={['/set parameter repeat_penalty 1.1', '/set parameter repeat_last_n 512']} />
+
+On the 755M, 22 to 25 of 118 test replies looped without them, and 2 with them.
+
+### Years and long numbers
+
+Ollama splits numbers into groups of up to three digits, and I trained the models on groups of two. The 755M often misreads
+them there: of 12 questions with a year or a long number in them, it read 2 correctly. The browser and `bin\chat` use my
+own tokenizer and don't have this problem. There's more about it in
+[Quantization and Ollama](/chapters/quantization#gguf-and-ollama).
+
+## Run it in the browser
+
+All three also run on this site, on your own CPU, in an engine written in WebAssembly. These links open the chat page
+with a model already picked: [the 755M](/chat?model=755m-int8), [the 300M](/chat?model=300m-int8) and
+[the 126M](/chat?model=126m-int8). Nothing downloads until you press the button there, and your browser keeps the
+file for the next time.
+
+## Run my own engine
+
+The engine I wrote for the CPU is `bin\chat`, a console program. It needs 64-bit Windows and a CPU with AVX2 and FMA, and to
+build it you need NASM, the MSVC linker and the Windows SDK ([The toolchain](/chapters/toolchain#the-tools) says which
+and where). Then these lines, in the folder with
+[the source](https://github.com/Supergoatscriptguy/Mnemonic), build it, fetch the 755M and the tokenizer, and start it:
+
+<Run cmd={[
+  '.\\build.bat chat\\chat',
+  'mkdir models',
+  'mkdir datasets',
+  'curl.exe -L -o models\\mnemonic-755m-q8.mnm https://huggingface.co/SuperGoatScriptGuy/Mnemonic/resolve/main/mnemonic-755m-q8.mnm',
+  'curl.exe -L -o datasets\\tokenizer.bin https://mnemonic-site.vercel.app/tokenizer.bin',
+  '.\\bin\\chat',
+]} />
+
+Settings go after the name, as in `.\bin\chat temp=0.5 threads=8`:
+
+| Setting | What it does | Default |
+| --- | --- | --- |
+| `model=` | the path of the model file | the 755M in int8, in `models\` |
+| `temp=` | temperature: higher is more random, 0 always takes the likeliest token | 0.7 |
+| `top_p=` | picks among the likeliest tokens that together reach this probability | 0.9 |
+| `threads=` | how many threads work on a token | three quarters of the CPU’s threads, at most 12 |
+
+`/reset` starts a new conversation, `/quit` leaves, and Ctrl+C stops a reply.
+
+## The files
+
+The model files for my own engines are on [Hugging Face](https://huggingface.co/SuperGoatScriptGuy/Mnemonic). int8 answers
+like full precision at a quarter of the size. int4 is about 40% smaller again and slightly worse.
+
+| | int8 | int4 |
+| --- | --- | --- |
+| 755M | [mnemonic-755m-q8.mnm](https://huggingface.co/SuperGoatScriptGuy/Mnemonic/resolve/main/mnemonic-755m-q8.mnm), 757 MB | [mnemonic-755m-q4.mnm](https://huggingface.co/SuperGoatScriptGuy/Mnemonic/resolve/main/mnemonic-755m-q4.mnm), 472 MB |
+| 300M | [mnemonic-300m-q8.mnm](https://huggingface.co/SuperGoatScriptGuy/Mnemonic/resolve/main/mnemonic-300m-q8.mnm), 305 MB | [mnemonic-300m-q4.mnm](https://huggingface.co/SuperGoatScriptGuy/Mnemonic/resolve/main/mnemonic-300m-q4.mnm), 190 MB |
+| 126M | [mnemonic-q8.mnm](https://huggingface.co/SuperGoatScriptGuy/Mnemonic/resolve/main/mnemonic-q8.mnm), 127 MB | [mnemonic-q4.mnm](https://huggingface.co/SuperGoatScriptGuy/Mnemonic/resolve/main/mnemonic-q4.mnm), 79 MB |
+
+## What they're made of
+
+All three are Llama-style models (RoPE, RMSNorm, SwiGLU, grouped-query attention, tied embeddings, no biases) with the
+same vocabulary of 32,768 tokens. A token is a piece of text, often a word or a part of one. I pretrained them on
+FineWeb-Edu, a large set of educational web pages, and then tuned them for chat on smol-smoltalk plus a small set of
+conversations about who the model is.
+
+<Note>The 126M's validation loss is with its 1,024 tokens of context, the other two are with 2,048. The 755M was trained in FP8.</Note>
+
+| | 126M | 300M | 755M |
+| --- | ---: | ---: | ---: |
+| Parameters, in millions | 126 | 304 | 755 |
+| Layers | 16 | 24 | 28 |
+| Width | 768 | 1,024 | 1,536 |
+| Heads (query/kv) | 12/4 | 16/4 | 24/8 |
+| Feed-forward width | 2,048 | 2,816 | 4,096 |
+| Context, in tokens | 1,024 | 2,048 | 2,048 |
+| Pretrained on, billions of tokens | 5 | 10 | 15 |
+| Hours of pretraining | 19.3 | 90.4 | 198.4 |
+| Tokens a second in training | 72,000 | 32,000 | 21,000 |
+| TFLOPS in training | 60 | 68 | 106 |
+
+## Benchmarks
+
+I also ran the base models, before any chat tuning, through six public sets of multiple-choice questions. The numbers are the
+percentage each one got right:
+
+<Figure caption="Guessing would get 25%, or 20% on CommonsenseQA, which has five choices. Each choice is scored by the model’s loss on it, divided by its length, and the lowest wins. Without dividing by length the 755M gets 63.0, 26.4, 23.6, 33.4, 85.3 and 35.6. I haven’t run the 300M through these.">
+
+| | Questions | 126M | 755M |
+| --- | ---: | ---: | ---: |
+| ARC easy | 2,376 | 47.4 | 56.1 |
+| ARC challenge | 1,172 | 26.9 | 30.4 |
+| OpenBookQA | 500 | 30.2 | 36.0 |
+| CommonsenseQA | 1,221 | 31.5 | 34.2 |
+| SciQ | 1,000 | 67.4 | 79.0 |
+| HellaSwag | 10,042 | 32.1 | 45.1 |
+
+</Figure>

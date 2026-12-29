@@ -1,57 +1,87 @@
 ---
+// the frame of every page: head, menu, footer, theme switch.
+// title and description come from data/titles.js unless they're passed in.
+// `app` is for the chat: the page fills the window and there's no footer
 import '../styles/global.css'
+import { links, menu } from '../data/site.js'
+import { titles } from '../data/titles.js'
 
-const { title, description = 'A chat language model written in assembly and trained on one gaming GPU.' } = Astro.props
-const full = title ? `${title}, Mnemonic` : 'Mnemonic, a chat model written in assembly'
+const path = Astro.url.pathname.replace(/\.html$/, '').replace(/\/(index)?$/, '') || '/'
+const [title, description] = titles[path] ?? [Astro.props.title + ', Mnemonic', Astro.props.description]
+const { app = false } = Astro.props
+const here = href => (path === href ? 'page' : path.startsWith(href + '/') ? 'true' : undefined)
+const at = p => new URL(p, Astro.site).href
 ---
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{full}</title>
+    <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="author" content="Supergoatscriptguy" />
+    {path !== '/404' && <link rel="canonical" href={at(path)} />}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <meta property="og:type" content="article" />
-    <meta property="og:title" content={full} />
+    <meta name="theme-color" content="#e8f1e9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1b2520" media="(prefers-color-scheme: dark)" />
+    <meta property="og:type" content={path.startsWith('/chapters/') ? 'article' : 'website'} />
+    <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:site_name" content="Mnemonic" />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:url" content={at(path)} />
+    <meta property="og:image" content={at('/og.png')} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <script is:inline>
       // before the first paint, so a remembered theme doesn't flash
-      try {
-        const t = localStorage.getItem('theme')
-        if (t) document.documentElement.dataset.theme = t
-      } catch {}
+      {
+        const dark = matchMedia('(prefers-color-scheme: dark)')
+        const set = () => {
+          let t
+          try { t = localStorage.getItem('theme') } catch {}
+          document.documentElement.dataset.theme = t || (dark.matches ? 'dark' : 'light')
+        }
+        set()
+        dark.addEventListener('change', set)
+      }
     </script>
+    <slot name="head" />
   </head>
-  <body>
-    <div class="frame">
-      <header class="site">
-        <a class="name" href="/">Mnemonic</a>
-        <nav>
-          <a href="/#chapters">Chapters</a>
-          <a href="https://github.com/Supergoatscriptguy/Mnemonic">GitHub</a>
-          <a href="https://huggingface.co/SuperGoatScriptGuy/Mnemonic">Hugging Face</a>
-          <a href="https://ollama.com/supergoatscriptguy/mnemonic">Ollama</a>
+  <body class:list={{ app }}>
+    <a class="skip" href="#main">Skip to the text</a>
+    <header class="top">
+      <div class="sheet">
+        <a class="name" href="/" aria-current={path === '/' ? 'page' : undefined}>Mnemonic<span>:</span></a>
+        <nav aria-label="Main">
+          {menu.map(([href, name]) => <a href={href} aria-current={here(href)}>{name}</a>)}
         </nav>
-      </header>
-      <main>
-        <slot />
-      </main>
-      <footer class="site">
-        Made by Supergoatscriptguy. The source is on <a href="https://github.com/Supergoatscriptguy/Mnemonic">GitHub</a>.
-        The page follows your system's light or dark setting, or you can <button class="theme" type="button" id="theme">switch it</button>.
+        <div class="more">
+          <a href={links.github}>GitHub</a>
+          <button class="theme" type="button" id="theme">
+            <span class="to-dark">Dark<span class="word"> theme</span></span>
+            <span class="to-light">Light<span class="word"> theme</span></span>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main id="main">
+      <slot />
+    </main>
+    {!app && (
+      <footer class="bottom">
+        <div class="sheet">
+          <p>
+            Made by Supergoatscriptguy. The source is on <a href={links.github}>GitHub</a>, the models are on
+            <a href={links.huggingface}>Hugging Face</a> and <a href={links.ollama}>Ollama</a>.
+          </p>
+        </div>
       </footer>
-    </div>
+    )}
     <script is:inline>
       document.getElementById('theme').addEventListener('click', () => {
         const root = document.documentElement
-        const dark = root.dataset.theme
-          ? root.dataset.theme === 'dark'
-          : matchMedia('(prefers-color-scheme: dark)').matches
-        root.dataset.theme = dark ? 'light' : 'dark'
+        root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark'
         try { localStorage.setItem('theme', root.dataset.theme) } catch {}
       })
     </script>

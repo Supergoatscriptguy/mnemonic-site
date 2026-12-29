@@ -1,0 +1,74 @@
+---
+// commands to type, with a copy button. cmd is one line or a list of them
+const { cmd } = Astro.props
+const all = [cmd].flat()
+---
+<div class="run">
+  <pre tabindex="0"><code>{all.map(c => <span class="cmd">{c + '\n'}</span>)}</code></pre>
+  <button class="copy" type="button" data-copy={all.join('\n')}>Copy</button>
+</div>
+
+<style>
+  .run {
+    display: flex;
+    margin-block: 1.4rem 1.6rem;
+    border: 2px solid var(--ink);
+    border-radius: 2px;
+  }
+  pre {
+    flex: 1;
+    min-width: 0;
+    padding: 0.65rem 1rem;
+    font-size: 1rem;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  /* a long command goes on under itself, so the > still says where each one starts */
+  .cmd {
+    display: block;
+    padding-left: 2ch;
+    text-indent: -2ch;
+  }
+  .cmd::before {
+    content: '> ';
+    color: var(--muted);
+  }
+  .copy {
+    flex: none;
+    width: 5.2rem;
+    border: 0;
+    border-left: 2px solid var(--ink);
+    background: var(--band);
+    color: var(--ink);
+    font: 400 1rem var(--text);
+    cursor: pointer;
+  }
+  .copy:hover {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  @media (max-width: 720px) {
+    pre {
+      font-size: 0.875rem;
+      padding-inline: 0.6rem;
+    }
+    .copy {
+      width: 4rem;
+    }
+  }
+</style>
+
+<script>
+  document.addEventListener('click', async e => {
+    const b = (e.target as Element).closest<HTMLButtonElement>('button.copy')
+    if (!b) return
+    try {
+      await navigator.clipboard.writeText(b.dataset.copy!)
+      b.textContent = 'Copied'
+    } catch {
+      b.textContent = 'Failed'
+    }
+    setTimeout(() => (b.textContent = 'Copy'), 1600)
+  })
+</script>

@@ -1,0 +1,90 @@
+---
+import Base from '../../layouts/Base.astro'
+import ChapterList from '../../components/ChapterList.astro'
+import Table from '../../components/Table.astro'
+import Wide from '../../components/Wide.astro'
+import { chapters } from '../../data/chapters.js'
+import excerpts from '../../data/excerpts.json'
+import { links } from '../../data/site.js'
+
+// the same thing in both worlds, and the file on github where it happens. backticks are code
+const maps = [
+  ['Finding a pair of tokens to merge', '`vpcmpeqw` compares 16 tokens at a time, `tzcnt` finds the hit', 'tokenizer/bpe.asm'],
+  ['Which tokens the model should learn to write', 'the top bit of a 16-bit token', 'tokenizer/render.asm'],
+  ['Matrix multiply, training in bf16', '`mma.sync.m16n8k16` on the tensor cores', 'gpu/gemm.ptx'],
+  ['Matrix multiply, training in FP8', '`mma.sync` with one scale for every 32 values', 'gpu/mx.ptx'],
+  ['The transposed matmuls of the backward pass', '`ldmatrix.trans`, nothing moves in memory', 'gpu/gemm.ptx'],
+  ['Softmax in attention', '`ex2`, the exponential that the GPU has in hardware', 'model/attn.ptx'],
+  ['Gradient accumulation', 'the matmul’s sums start from the gradient so far', 'gpu/gemm.ptx'],
+  ['The same result on every run', 'no float atomics, every sum has one owner', 'model/ops.ptx'],
+  ['Random initial weights', 'Box-Muller, with the x87’s `fyl2x` and `fcos`', 'lib/rng.asm'],
+  ['int8 dot product on the CPU', '`vpdpbssd`, or `vpdpbusd`, or `vpmaddubsw`', 'chat/kernels.asm'],
+  ['int8 dot product in the browser', '`i32x4.dot_i16x8_s`', 'site/engine.wat'],
+  ['Turning scores into probabilities', '`exp8`, which builds 2^n by shifting n into the exponent bits', 'chat/kernels.asm'],
+]
+
+// what it looked like, what it was, and the section that tells it
+const bugs = [
+  ['The console window vanished 55 million tokens into a run', 'One routine ran with the stack 8 bytes off', 'pretraining', 'a-stack-that-was-8-bytes-off'],
+  ['Training the tokenizer took 223 seconds instead of 7', 'A shift the wrong way kept the bytes in front of the word', 'tokenizer', 'the-memeq-bug'],
+  ['Every sample was a bit crazy, but the loss was fine', 'The sampler overwrote its first value and never picked the best token', 'chat-tuning', 'two-bugs-that-looked-like-a-bad-model'],
+  ['Its loss on its own name was near zero, and it still didn’t know its name', 'Packing let it copy the answer from earlier in the row', 'chat-tuning', 'two-bugs-that-looked-like-a-bad-model'],
+  ['A real Huffman table didn’t fit', 'UTF-8 text uses nearly every byte value, which is 255 weights, and I had room for 250', 'data', 'two-bugs-and-a-crash-handler'],
+  ['The third file always crashed', 'A struct that wasn’t cleared kept counting', 'data', 'two-bugs-and-a-crash-handler'],
+  ['Half of the first GPU benchmark said inf and 0.00', 'WriteFile is allowed to overwrite xmm0', 'gpu', 'first-kernels-and-first-numbers'],
+  ['Nothing at all, I found it while porting the engine', 'Code that works on 8 floats at a time wrote past the end of a row, into another thread’s', 'browser-engine', 'a-bug-in-the-x86-engine'],
+  ['The tests would have passed on NaN', 'maxss drops a NaN and comiss is unordered, so the comparison looked fine', 'pretraining', 'tests-that-passed-on-nan'],
+  ['The loss fell faster for no reason', 'Resuming with a different length reshaped the learning rate', 'pretraining', 'a-learning-rate-that-dropped-by-itself'],
+]
+const title = slug => chapters.find(c => c.slug === slug).title
+---
+<Base>
+  <div class="sheet">
+    <div class="doc">
+      <h1>Chapters</h1>
+      <p class="lead">
+        Eleven chapters by subject, and each can be read alone. All the code in them is quoted from the public repository.
+      </p>
+      <ChapterList time heading="h2" />
+
+      <h2 id="bugs">Bugs, by symptom</h2>
+      <p>
+        These are the bugs the chapters go through, listed by what I saw before I knew what was wrong.
+      </p>
+      <Wide stack>
+        <Table>
+          <thead>
+            <tr><th>What I saw</th><th>What it was</th><th>Chapter</th></tr>
+          </thead>
+          <tbody>
+            {bugs.map(([saw, was, slug, id]) => (
+              <tr><td>{saw}</td><td>{was}</td><td><a href={`/chapters/${slug}#${id}`}>{title(slug)}</a></td></tr>
+            ))}
+          </tbody>
+        </Table>
+      </Wide>
+
+      <h2 id="what-maps-to-what">What maps to what</h2>
+      <p>
+        If you know one side of this and not the other, this is where a few ideas from machine learning end up on the
+        machine.
+      </p>
+      <Wide stack>
+        <Table>
+          <thead>
+            <tr><th>In machine learning</th><th>On the machine</th><th>File</th></tr>
+          </thead>
+          <tbody>
+            {maps.map(([ml, machine, file]) => (
+              <tr>
+                <td>{ml}</td>
+                <td>{machine.split('`').map((t, i) => (i % 2 ? <code>{t}</code> : t))}</td>
+                <td><a href={`${links.github}/blob/${excerpts.commit}/${file}`}><code>{file}</code></a></td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </Wide>
+    </div>
+  </div>
+</Base>

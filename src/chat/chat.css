@@ -1,0 +1,657 @@
+/* the chat page. it's set like the others: who is speaking stands at the left edge, the
+   words at the stop, numbers in the column for comments. what you say is on a green band */
+
+.app main {
+  display: flex;
+  flex-direction: column;
+}
+
+.chat {
+  --stop: 6rem; /* "Mnemonic" is a wide label */
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.chat .doc {
+  padding-block: 3.5rem 0.8rem;
+}
+
+.chat .doc.below {
+  padding-block: 0 5rem;
+}
+
+.chat .doc > :first-child {
+  margin-top: 0;
+}
+
+/* the list of models. the button stays on top while the list goes by under it */
+
+.chat .choose {
+  max-width: none;
+}
+
+.choose > * {
+  max-width: var(--measure);
+}
+
+.choose > .wide {
+  margin-left: calc(-1 * var(--stop));
+  max-width: none;
+}
+
+.choose > h2 {
+  margin: 2.6rem 0 0.8rem calc(-1 * var(--stop));
+}
+
+.choose > h2:first-child {
+  margin-top: 0;
+}
+
+.choose > h2:focus {
+  outline: 0;
+}
+
+.pick {
+  table-layout: fixed;
+}
+
+.pick :is(td, th) {
+  padding-block: 0.9rem;
+}
+
+.pick .name {
+  width: var(--stop);
+}
+
+.pick tbody {
+  border-top: 1px solid var(--rule);
+}
+
+.pick col.file {
+  width: 14.5rem;
+}
+
+.pick th {
+  padding-right: 0;
+  font-size: 1.125rem;
+  line-height: 1.3;
+}
+
+.pick .about {
+  padding-left: 0;
+}
+
+.pick td.file {
+  padding: 0;
+  height: 1px; /* lets the label fill the cell */
+}
+
+.file label {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: start;
+  column-gap: 0.7rem;
+  height: 100%;
+  padding: 0.9rem 0.9rem 0.8rem;
+  cursor: pointer;
+}
+
+.file label:hover {
+  background: var(--cpu-wash);
+}
+
+.file label:has(:checked) {
+  background: var(--cpu-wash);
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+
+.file label:has(:focus-visible) {
+  outline: 3px solid var(--green);
+  outline-offset: -1px;
+}
+
+.file input:focus-visible {
+  outline: 0;
+}
+
+.file .more {
+  grid-column: 2;
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+.chat input[type='radio'] {
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0.2rem 0 0;
+  accent-color: var(--green);
+}
+
+.go {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem 1.6rem;
+  margin: 0;
+  padding-block: 0.8rem;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--paper);
+}
+
+.problem {
+  border-left: 3px solid var(--ink);
+  padding-left: 1rem;
+  margin-block: 0 1.8rem;
+}
+
+.problem p:last-child {
+  margin: 0;
+}
+
+.bar {
+  height: 0.5rem;
+  background: var(--band);
+  margin-block: 1.4rem 0.7rem;
+}
+
+.bar div {
+  height: 100%;
+  background: var(--cpu);
+}
+
+.numbers {
+  font-variant-numeric: tabular-nums;
+}
+
+.examples {
+  list-style: none;
+  padding: 0;
+}
+
+.small-print {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+/* the conversation */
+
+.chat .row {
+  display: grid;
+  grid-template-columns: var(--stop) minmax(0, var(--measure)) minmax(0, 1fr);
+}
+
+.chat .aside {
+  grid-column: 3;
+  margin: 0 0 0 var(--gap);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  padding-top: 0.15rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.who {
+  font-size: 0.875rem;
+  font-weight: 700;
+  padding-top: 0.2rem;
+}
+
+.talk {
+  padding-bottom: 2.5rem;
+}
+
+.turn .row {
+  padding-block: 0.9rem;
+}
+
+.turn .said {
+  background: var(--band);
+  margin-inline: -0.75rem;
+  padding-inline: 0.75rem;
+}
+
+.turn .row:last-child {
+  padding-bottom: 2rem;
+}
+
+.gone {
+  color: var(--muted);
+}
+
+.words > :last-child {
+  margin-bottom: 0;
+}
+
+.words h3 {
+  margin: 1.4rem 0 0.5rem;
+}
+
+.words p,
+.words ul,
+.words ol {
+  margin-bottom: 0.8rem;
+}
+
+.words li > :last-child {
+  margin-bottom: 0;
+}
+
+.words .listing {
+  margin: 1rem 0;
+  --c-text: inherit;
+}
+
+.words .listing .line {
+  padding-inline: 1rem;
+}
+
+.words > :first-child {
+  margin-top: 0;
+}
+
+.words > .listing:first-child {
+  margin-top: 0.25rem;
+}
+
+.text {
+  white-space: pre-wrap;
+}
+
+.fold {
+  max-height: 9.6rem;
+  overflow: hidden;
+  mask-image: linear-gradient(#000 60%, transparent);
+}
+
+.hole {
+  display: block;
+  width: fit-content;
+  margin-block: 0.6rem;
+  padding-inline: 0.5rem;
+  background: var(--paper);
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+/* most messages are read before anybody could read this */
+.late {
+  animation: late 0s 0.5s both;
+}
+
+@keyframes late {
+  from {
+    visibility: hidden;
+  }
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin: 0 0 1.4rem;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.listing .line {
+  display: block;
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
+}
+
+.chat p.line::before,
+.chat p.line::after {
+  content: '';
+  height: 1px;
+  background: var(--rule);
+}
+
+.chat p.line::before {
+  width: calc(var(--stop) - 0.9rem);
+}
+
+.chat p.line::after {
+  flex: 1;
+}
+
+/* the message box and what's under it */
+
+.strip {
+  margin-top: auto;
+  position: sticky;
+  bottom: 0;
+}
+
+.ask,
+.under {
+  background: var(--band);
+}
+
+.ask {
+  padding-block: 1.1rem 0.35rem;
+  border-top: 1px solid var(--rule); /* a message on its own band can end up right above it */
+}
+
+.ask .words {
+  display: flex;
+  align-items: stretch;
+  border: 2px solid var(--ink);
+  border-radius: 2px;
+  background: var(--paper);
+}
+
+.ask .words:focus-within {
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+}
+
+.ask .toolong {
+  margin-bottom: 0.7rem;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.toolong p {
+  grid-column: 2;
+  margin: 0;
+}
+
+.ask textarea {
+  flex: 1;
+  min-width: 0;
+  max-height: 14rem;
+  field-sizing: content;
+  min-height: 4.2rem;
+  padding: 0.55rem 0.8rem;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  line-height: 1.45;
+}
+
+.ask textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.ask .btn {
+  align-self: flex-end;
+  width: 5.4rem;
+  margin: 0.45rem;
+  padding: 0.5rem 0;
+  text-align: center;
+}
+
+.ask .stop {
+  background: var(--ink);
+}
+
+.under {
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.under .sheet {
+  padding-block: 0.35rem 1.1rem;
+}
+
+.under .sheet > * {
+  margin: 0 0 0 var(--stop);
+}
+
+.memory {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1.4rem;
+}
+
+.memory label {
+  display: flex;
+  gap: 0.45rem;
+  cursor: pointer;
+}
+
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1.4rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.under .sheet > .status {
+  margin-top: 0.35rem;
+}
+
+.status span {
+  color: var(--muted);
+}
+
+.settings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.9rem 3rem;
+  max-width: 58rem;
+}
+
+.under .sheet > .settings {
+  margin-top: 0.9rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--rule);
+}
+
+.slider {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: start;
+}
+
+.slider > input,
+.slider > .muted {
+  grid-column: 1 / -1;
+}
+
+.slider input {
+  width: 100%;
+  margin: 0.25rem 0;
+  accent-color: var(--green);
+}
+
+.settings p {
+  margin: 0;
+  align-self: center;
+}
+
+@media (max-height: 700px) {
+  .chat .strip {
+    display: contents;
+  }
+
+  .ask {
+    margin-top: auto;
+    position: sticky;
+    bottom: 0;
+  }
+}
+
+@media (max-width: 1179px) {
+  .chat {
+    --stop: 5.5rem;
+  }
+
+  .chat .row {
+    grid-template-columns: var(--stop) minmax(0, var(--measure));
+  }
+
+  .chat .aside {
+    grid-column: 2;
+    margin: 0.5rem 0 0;
+    padding: 0;
+  }
+
+  .ask .aside {
+    display: none;
+  }
+
+  .pick col.file {
+    width: 11.5rem;
+  }
+}
+
+/* one column. only the message box stays at the bottom of the screen, there's no room for more */
+@media (max-width: 720px) {
+  .chat {
+    --stop: 0rem;
+  }
+
+  .chat .doc {
+    padding-block: 2.2rem 0.4rem;
+  }
+
+  .chat .doc.below {
+    padding-block: 0 3.5rem;
+  }
+
+  .chat .strip {
+    display: contents;
+  }
+
+  .ask {
+    margin-top: auto;
+    position: sticky;
+    bottom: 0;
+    padding-block: 0.7rem;
+  }
+
+  .ask .who {
+    display: none;
+  }
+
+  .ask textarea {
+    min-height: 3.4rem;
+    max-height: 9rem;
+  }
+
+  .chat .row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.25rem;
+  }
+
+  .toolong p {
+    grid-column: 1;
+  }
+
+  /* what the model sees and how it runs are in the settings here */
+  .under:not(.open) :is(.memory, .status > span) {
+    display: none;
+  }
+
+  .chat .aside {
+    grid-column: 1;
+    margin-top: 0.35rem;
+  }
+
+  .who {
+    padding: 0;
+  }
+
+  .turn .said {
+    margin-inline: calc(-1 * var(--edge));
+    padding-inline: var(--edge);
+  }
+
+  .words .listing {
+    margin-inline: calc(-1 * var(--edge));
+  }
+
+  .words .listing .line {
+    padding-inline: var(--edge);
+  }
+
+  .chat p.line {
+    display: block;
+    padding-top: 0.45rem;
+    border-top: 1px solid var(--rule);
+  }
+
+  .chat p.line::before,
+  .chat p.line::after {
+    content: none;
+  }
+
+  .under .sheet {
+    padding-block: 0.4rem 1.4rem;
+  }
+
+  .memory,
+  .status {
+    gap: 0.4rem 1.4rem;
+  }
+
+  .under .sheet > .status {
+    margin-top: 0;
+  }
+
+  .open .sheet > .status {
+    margin-top: 0.8rem;
+  }
+
+  .status span {
+    width: 100%;
+  }
+
+  .settings {
+    grid-template-columns: 1fr;
+  }
+
+  /* each model becomes a block: its name, what it's like, and the two files side by side */
+  .pick,
+  .pick tbody {
+    display: block;
+  }
+
+  .chat .wide {
+    margin-inline: calc(-1 * var(--edge));
+  }
+
+  .pick tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 0.8rem var(--edge) 1rem;
+  }
+
+  .pick th,
+  .pick .about {
+    grid-column: 1 / -1;
+    padding: 0;
+  }
+
+  .pick .about {
+    margin-bottom: 0.6rem;
+  }
+
+  .pick colgroup {
+    display: none;
+  }
+
+  .pick td.file {
+    height: auto;
+  }
+
+  .file label {
+    padding: 0.6rem 0.5rem 0.6rem 0.6rem;
+    column-gap: 0.5rem;
+  }
+}

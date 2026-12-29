@@ -1,0 +1,57 @@
+{
+ "how": "int8 weights, bin\\chat on the CPU, temperature 0, at most 220 tokens, each question in a fresh chat",
+ "samples": [
+  {
+   "q": "Hi! Who are you?",
+   "755M": {
+    "tokens": 20,
+    "toks": 81.4,
+    "text": "Hi! I'm Mnemonic, an AI assistant. What can I help you with today?"
+   },
+   "300M": {
+    "tokens": 28,
+    "toks": 217.3,
+    "text": "Hi! I'm Mnemonic, a compact AI assistant built entirely in hand-written assembly. What can I help you with today?"
+   }
+  },
+  {
+   "q": "Why is the sky blue?",
+   "755M": {
+    "tokens": 98,
+    "toks": 94.4,
+    "text": "The sky appears blue because of a phenomenon called ** Rayleigh scattering**. When sunlight enters the Earth's atmosphere, it encounters nitrogen and oxygen molecules. Some of these molecules scatter the shorter, blue wavelengths of light more than the longer, red ones, leaving a blue glow.\nIt's a bit like when you're in a fog and the water droplets scatter the light, creating a blue mist. The blue light is scattered more by the smaller droplets, so the mist is blue."
+   },
+   "300M": {
+    "tokens": 54,
+    "toks": 227.1,
+    "text": "The sky is blue because of **radiation from the sun**. When sunlight enters the Earth's atmosphere, it reflects off the oceans, mountains, and land, scattering some of that radiation back into space. This scattering is what gives the sky its blue color."
+   }
+  },
+  {
+   "q": "Write a Python function that checks whether a number is prime.",
+   "755M": {
+    "tokens": 184,
+    "toks": 92.9,
+    "text": "```python\ndef is_prime(n):\n    if n <= 1:\n        return False\n    for i in range(2, int(n ** 0.5) + 1):\n        if n % i == 0:\n            return False\n    return True\n```\n\nThis function works by checking if the input number `n` is divisible by any number from 2 to the square root of `n`. If it is, then `n` is not prime. Otherwise, it is prime. The reason we only need to check up to the square root of `n` is that a larger factor of `n` would be a multiple of a smaller factor that has already been checked."
+   },
+   "300M": {
+    "tokens": 201,
+    "toks": 223.3,
+    "text": "```python\ndef is_prime(n):\n    if n < 2:\n        return False\n    for i in range(2, int(n**0.5) + 1):\n        if n % i == 0:\n            return False\n    return True\n```\n\nThis function works by checking if the input number `n` is divisible by any number from 2 to the square root of `n`. If it finds any divisor, it immediately returns `False`. If it doesn't find any divisors, it returns `True`.\n\nYou can use this function like this:\n\n```python\nprint(is_prime(25))  # False\nprint(is_prime(23))  # True\n```"
+   }
+  },
+  {
+   "q": "What is 17 times 23?",
+   "755M": {
+    "tokens": 220,
+    "toks": 93,
+    "text": "To solve this problem, we need to determine the value of 17. We are given that 17 times 23 equals 1780. To find the value of 1780, we can use the formula for the sum of an arithmetic series: \n\n1780 = 3 * 17 + 17 * 17 + 17 * 17 + 17 * 17 + 17 * 17 + 17 * 17 + 17 * 17 + 17 * 17 + 17 * 17 + 17 * 17 + 17 * 17 + 17 * 17 + 17 * 17 + 17 * 17 + 17 * 17 + 17 * 17 + 17 * 17 + 17 * 17 + 17 * 17 + 17 * 17 + 17 * 17 + 17 * 17 + 17 * 17 + 17 * 17 + 17 * 17 + 17 * 17 + 17 * 17 + 17"
+   },
+   "300M": {
+    "tokens": 220,
+    "toks": 223.8,
+    "text": "To convert 17 times 23 to a decimal, we can use the formula for the sum of an arithmetic series: 17 * (n/2) + 1. \n\nIn this case, n = 17, a = 23, and n/2 = 5. So, the sum is 17 * (5/2) + 1 = 17 * 5/2 + 1 = 17 * 5/2 = 17 * 5/2 = 17 * 5/2 = 17 * 5/2 = 17 * 5/2 = 17 * 5/2 = 17 * 5/2 = 17 * 5/2 = 17 * 5/2 = 17 * 5/2 = 17 * 5/2 = 17 * 5/2 = 17 * 5/2 = 17 * 5/2 = 17 * 5/2 = 17 * 5/2 = 17 *"
+   }
+  }
+ ]
+}

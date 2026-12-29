@@ -1,0 +1,53 @@
+---
+// a parquet file from its first byte to its last, one row group opened up, and one column
+// chunk of that. the sizes aren't to scale
+const alt =
+  'A Parquet file as a strip: the bytes PAR1, the row groups, the footer, the footer’s length and PAR1 again. A row group holds column chunks, and a chunk holds pages.'
+const draw = w => {
+  const big = w > 400
+  const mag = big ? 52 : 44
+  const len = big ? 66 : 54
+  const foot = big ? 118 : 60
+  const rest = w - 2 * mag - len - foot
+  const n = big ? 6 : 4
+  const g = rest / n
+  return { w, big, mag, len, foot, rest, n, g, fx: mag + rest, lx: mag + rest + foot, ex: w - mag }
+}
+---
+{[656, 350].map(draw).map(({ w, big, mag, len, foot, rest, n, g, fx, lx, ex }) => (
+  <svg class={big ? 'big' : 'small'} viewBox={`0 0 ${w} 262`} role="img" aria-label={alt}>
+    <path class="ln" d={`M${lx + len / 2} 44 V20 H${fx + 2} V38`} />
+    <path class="ln" d={`M${fx - 3} 32 L${fx + 2} 39 L${fx + 7} 32`} />
+    <text x={mag + 1.5 * g} y="36" text-anchor="middle">row group</text>
+
+    <rect class="band" x="0" y="46" width={mag - 2} height="36" />
+    <text class="m" x={mag / 2 - 1} y="69" text-anchor="middle">PAR1</text>
+    {Array.from({ length: n }, (_, i) => (
+      <rect class={i === 1 ? 'cpu-wash' : 'band'} x={mag + i * g} y="46" width={g - 2} height="36" />
+    ))}
+    <rect class="ln" x={fx + 1} y="47" width={foot - 4} height="34" />
+    <text x={fx + foot / 2 - 1} y="69" text-anchor="middle">footer</text>
+    <rect class="ln" x={lx} y="47" width={len - 3} height="34" />
+    <text x={lx + len / 2 - 1} y="69" text-anchor="middle">length</text>
+    <rect class="band" x={ex} y="46" width={mag} height="36" />
+    <text class="m" x={ex + mag / 2} y="69" text-anchor="middle">PAR1</text>
+
+    <path class="hair" d={`M${mag + g} 82 L0 128 M${mag + 2 * g - 2} 82 L${w * 0.75} 128`} />
+    {[0, 1, 2].map(i => (
+      <>
+        <rect class={i === 1 ? 'cpu-wash' : 'band'} x={(i * w) / 4} y="128" width={w / 4 - 2} height="36" />
+        <text x={(i * w) / 4 + w / 8 - 1} y="151" text-anchor="middle">{big ? 'column chunk' : 'column'}</text>
+      </>
+    ))}
+    <text class="q" x={w * 0.75 + 8} y="151">one group</text>
+
+    <path class="hair" d={`M${w / 4} 164 L0 210 M${w / 2 - 2} 164 L${w * 0.75} 210`} />
+    {[0, 1, 2].map(i => (
+      <>
+        <rect class="cpu-wash" x={(i * w) / 4} y="210" width={w / 4 - 2} height="36" />
+        <text x={(i * w) / 4 + w / 8 - 1} y="233" text-anchor="middle">page</text>
+      </>
+    ))}
+    <text class="q" x={w * 0.75 + 8} y="233">one column</text>
+  </svg>
+))}

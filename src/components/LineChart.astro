@@ -1,83 +1,96 @@
 ---
-// a line chart drawn as plain svg at build time, no script on the page.
-// series: [{ name, points: [[x, y], ...] }], the first is drawn in the text colour,
-// the rest dashed and lighter
-const { series, x, y, xLabel = '', yLabel = '', w = 640, h = 300 } = Astro.props
-const pad = { l: 46, r: 16, t: 14, b: 40 }
-const sx = v => pad.l + ((v - x.min) / (x.max - x.min)) * (w - pad.l - pad.r)
-const sy = v => h - pad.b - ((v - y.min) / (y.max - y.min)) * (h - pad.t - pad.b)
-const path = pts => pts.map(([a, b], i) => `${i ? 'L' : 'M'}${sx(a).toFixed(1)},${sy(b).toFixed(1)}`).join('')
+// a line chart, drawn as svg when the site is built. it's drawn twice, for a wide and a
+// narrow screen, so the text keeps its size.
+//   series: [{ name, points: [[x, y], ...], line: 'ink' | 'gpu' | 'cpu', dash: true, end: 'text at the last point', dy: 0,
+//              dots: 'end' | 'all' | 'none' }]
+//   marks:  [{ at: [x, y], text, what: 'the tooltip', line }], single points that aren't on a line, drawn as a ring
+//   x, y:   { min, max, ticks: [...], label, digits }
+//   alt:    what the chart shows, in a sentence, for people who can't see it
+// lines differ by dash as well as by color. every point has its value as a tooltip
+const { series, marks = [], x, y, alt } = Astro.props
+const key = series.length > 1            // one line needs no legend, and no room for it
+const h = Astro.props.h ?? (key ? 340 : 310)
+
+const draw = w => {
+  const p = { l: 40, r: 12, t: key ? 64 : 34, b: 46 }
+  if (w > 400 && [...series, ...marks].some(s => s.end ?? s.text)) p.r = 60
+  const sx = v => +(p.l + ((v - x.min) / (x.max - x.min)) * (w - p.l - p.r)).toFixed(1)
+  const sy = v => +(h - p.b - ((v - y.min) / (y.max - y.min)) * (h - p.t - p.b)).toFixed(1)
+  let at = 0
+  return {
+    w, p, sx, sy,
+    lines: series.map(s => {
+      const last = s.points.at(-1)
+      const key = at
+      at += 34 + s.name.length * 8.2 + 22
+      return {
+        ...s,
+        key,
+        cls: `ln ${s.line ?? 'ink'}`,
+        d: s.points.map(([a, b], i) => `${i ? 'L' : 'M'}${sx(a)} ${sy(b)}`).join(''),
+        ex: sx(last[0]),
+        ey: sy(last[1]),
+      }
+    }),
+  }
+}
+const fmt = (t, a) => (a.digits != null ? t.toFixed(a.digits) : t.toLocaleString('en-US'))
 ---
-<svg class="chart" viewBox={`0 0 ${w} ${h}`} role="img" aria-label={yLabel}>
-  {y.ticks.map(t => (
-    <g>
-      <line class="grid" x1={pad.l} x2={w - pad.r} y1={sy(t)} y2={sy(t)} />
-      <text class="tick" x={pad.l - 8} y={sy(t) + 4} text-anchor="end">{y.digits != null ? t.toFixed(y.digits) : t}</text>
-    </g>
-  ))}
-  {x.ticks.map(t => (
-    <text class="tick" x={sx(t)} y={h - pad.b + 18} text-anchor="middle">{t}</text>
-  ))}
-  <line class="axis" x1={pad.l} x2={w - pad.r} y1={h - pad.b} y2={h - pad.b} />
-  <text class="title" x={w - pad.r} y={h - 4} text-anchor="end">{xLabel}</text>
-  {series.map((s, i) => (
-    <g class={i ? 'alt' : 'main'}>
-      <path d={path(s.points)} />
-      {s.points.map(([a, b]) => <circle cx={sx(a)} cy={sy(b)} r="2.6" />)}
-      <text class="name" x={sx(s.points.at(-1)[0]) - 6} y={sy(s.points.at(-1)[1]) - 10} text-anchor="end">{s.name}</text>
-    </g>
-  ))}
-</svg>
+{[656, 350].map(draw).map(({ w, p, sx, sy, lines }) => (
+  <svg class:list={['chart', w > 400 ? 'big' : 'small']} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={alt}>
+    {key && lines.map(s => (
+      <g transform={`translate(${s.key} 14)`}>
+        <line class={s.cls} x1="0" x2="26" y1="0" y2="0" stroke-dasharray={s.dash ? '6 4' : null} />
+        <text x="34" y="5">{s.name}</text>
+      </g>
+    ))}
+    <text class="q" x="0" y={p.t - 20}>{y.label}</text>
+    {y.ticks.map(t => (
+      <g>
+        <line class="hair" x1={p.l} x2={w - p.r} y1={sy(t)} y2={sy(t)} />
+        <text class="q" x={p.l - 8} y={sy(t) + 5} text-anchor="end">{fmt(t, y)}</text>
+      </g>
+    ))}
+    {x.ticks.map(t => <text class="q" x={sx(t)} y={h - p.b + 20} text-anchor="middle">{fmt(t, x)}</text>)}
+    <text class="q" x={w - p.r} y={h - 4} text-anchor="end">{x.label}</text>
+    {lines.map(s => (
+      <g>
+        <path class={s.cls} d={s.d} stroke-dasharray={s.dash ? '6 4' : null} />
+        {(s.dots === 'all' ? s.points : s.dots === 'none' ? [] : [s.points.at(-1)]).map(([a, b]) => (
+          <circle class={`dot ${s.line ?? 'ink'}`} cx={sx(a)} cy={sy(b)} r="4" />
+        ))}
+        {s.end && w > 400 && <text x={s.ex + 10} y={s.ey + 5 + (s.dy ?? 0)}>{s.end}</text>}
+      </g>
+    ))}
+    {marks.map(({ at: [a, b], text, what, line }) => (
+      <g>
+        <circle class={`ln ring ${line ?? 'ink'}`} cx={sx(a)} cy={sy(b)} r="4"><title>{what}</title></circle>
+        {w > 400 && <text x={sx(a) + 10} y={sy(b) + 5}>{text}</text>}
+      </g>
+    ))}
+    {lines.map(s => s.points.map(([a, b]) => (
+      <circle class="hit" cx={sx(a)} cy={sy(b)} r="7"><title>{`${s.name}: ${b} at ${a} ${x.unit ?? ''}`}</title></circle>
+    )))}
+  </svg>
+))}
 
 <style>
-  .chart {
-    width: 100%;
-    height: auto;
-    display: block;
-    font-family: var(--sans);
-  }
-  .grid {
-    stroke: var(--rule);
-    stroke-width: 1;
-  }
-  .axis {
-    stroke: var(--muted);
-    stroke-width: 1;
-  }
-  .tick {
-    fill: var(--muted);
-    font-size: 13px;
-    font-variant-numeric: tabular-nums;
-  }
-  .title {
-    fill: var(--muted);
-    font-size: 13px;
-  }
-  path {
-    fill: none;
-    stroke-width: 1.8;
+  .chart .ln {
+    stroke-width: 2;
     stroke-linejoin: round;
+    stroke-linecap: round;
   }
-  .main path {
-    stroke: var(--text);
+  .dot {
+    stroke: var(--paper);
+    stroke-width: 2;
   }
-  .main circle {
-    fill: var(--text);
+  .dot.ink {
+    fill: var(--ink);
   }
-  .alt path {
-    stroke: var(--muted);
-    stroke-dasharray: 5 4;
+  .chart .ring {
+    fill: var(--paper);
   }
-  .alt circle {
-    fill: var(--muted);
-  }
-  .name {
-    font-size: 14px;
-  }
-  .main .name {
-    fill: var(--text);
-  }
-  .alt .name {
-    fill: var(--muted);
+  .hit {
+    fill: transparent;
   }
 </style>

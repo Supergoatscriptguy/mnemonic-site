@@ -1,0 +1,128 @@
+---
+layout: ../../layouts/Chapter.astro
+lead: How I shrank the trained models to int8 and int4, what that costs each of them, and how I exported them so Ollama can run them too.
+---
+import Int4Group from '../../components/figures/Int4Group.astro'
+import { kit } from '../../components/mdx.js'
+export const components = kit
+
+This chapter is about the weights in the file. The program that runs them is in [the CPU engine](/chapters/cpu-engine).
+
+Training runs on the GPU, but I wanted the finished model to run on an ordinary CPU, in a console program that never
+touches the graphics card. There every token has to read all of the weights from memory once. That makes the size of the
+weights the first thing to work on, and integer arithmetic the second. Training leaves them as 32-bit floats. Quantization stores them in 8
+bits, or in 4, with a scale beside them to turn them back into the numbers they stand for.
+
+## The model file
+
+`bin\quantize` reads a training checkpoint and writes a .mnm model file, in `q8`, `q4` or `f32`:
+
+<Run cmd=".\bin\quantize checkpoint.ckpt out.mnm q8" />
+
+The file starts with a 4 KB header: `MNMODEL1`, the shape, the RoPE base, the quantization type and the tokenizer's hash.
+The matrices follow in the order the forward pass uses them:
+
+<Excerpt id="mnm-format">V is the vocabulary, D the model's width and F the feed-forward width. QKV counts the outputs for queries, keys and values together, and QD the ones for queries alone.</Excerpt>
+
+The engine never copies the weights. `eng_load` maps the file with `CreateFileMappingA` and `MapViewOfFile` and fills
+in a 40-byte struct for each matrix with pointers into the mapping. Loading a model is reading the header and doing
+that pointer arithmetic, and Windows reads the pages in from disk the first time a token touches them.
+
+## int8 and int4
+
+Both weight formats are symmetric. int8 has one f32 scale per row, the largest magnitude divided by 127, so a row of 1,536
+weights takes 1,540 bytes. int4 has one f32 scale per group of 32 weights, and stores each value plus 8 in a nibble. That
+makes 20 bytes for 32 weights, or 5 bits each.
+
+<Figure caption="One int4 group, 16 bytes for 32 weights. Its scale is stored after all the groups of the matrix.">
+  <Int4Group />
+</Figure>
+
+Byte j of a group holds weight j in its low half and weight j + 16 in its high half, which makes unpacking cheap:
+
+<Excerpt id="q4-unpack">`rdi` points at a group's 16 bytes, and every byte of `ymm12` is 0x0f.</Excerpt>
+
+The kernel loads the 16 bytes into `xmm1`, shifts a copy right by 4 with `vpsrlw`, puts the copy into the top half of `ymm1`
+with `vinserti128`, and clears the high nibble of every byte with `vpand`. That leaves weights 0 to 15 in the
+low 16 bytes and 16 to 31 in the high 16, the same order as the numbers they get multiplied with, with no shuffle
+anywhere.
+
+## Better int4 scales
+
+The original int4 quantizer, `q4_row`, gave each group of 32 weights the scale max|x| / 7 and rounded every weight
+to a whole number from -7 to 7. A nibble holds -8 to 7, so one level went unused, and the scale was never fitted
+to the group.
+
+`q4_row_fit` searches instead. For each group it tries 19 scales that put the biggest weight at -7.1, -7.2 and so
+on down to -8.9, so all 16 levels are in play, plus `q4_row`'s own. Each try rounds and clamps the group with
+SSE4.1, then refits the scale by least squares, d = Σxq / Σq². With that d the squared error is
+Σx² - (Σxq)² / Σq², and Σx² is the same for every try, so the winner has the largest (Σxq)² / Σq²:
+
+<Excerpt id="q4-fit">`xmm1` is Σxq, `xmm2` is Σq², and `[rsp+32]` is the best reduction so far.</Excerpt>
+
+The scale can come out negative, but [both](/chapters/cpu-engine) [engines](/chapters/browser-engine) just multiply by it,
+so neither engine nor the file format changed. The 300M quantizes in 5 seconds. The squared weight error fell to 0.69
+times max/7's, and the error of a whole matrix-vector product against f32 went from 10.9% to 7.5%. For int8 that error is
+1.07%.
+
+## What it costs
+
+Each row here is one chat model, scored on held-out conversations from smol-smoltalk with the loss counted on the replies
+alone. The three were scored on different amounts of text, so the numbers compare across the table and not down it.
+
+<Figure caption="Validation loss by format. Lower is better. The 126M and 300M were scored on 16 rows of their context length, the 755M on 4.">
+
+| Loss | f32 | int8 | int4, max/7 | int4, fitted |
+| --- | ---: | ---: | ---: | ---: |
+| 126M | 1.2682 | 1.2689 | 1.3197 | 1.3091 |
+| 300M | 1.1620 | 1.1628 | 1.2120 | 1.1965 |
+| 755M | 0.9996 | 0.9993 | 1.0290 | 1.0231 |
+
+</Figure>
+
+int8 matches full precision at a quarter of the size, so it's the default. int4 is another 38% smaller, and what it costs
+goes down as the model gets bigger: 0.041 on the 126M, 0.035 on the 300M and 0.024 on the 755M. On the 300M the fitted
+scales close 31% of the gap between int4 and full precision, at the same size and speed. They're the default now.
+
+| Size in MB | f32 | int8 | int4 |
+| --- | ---: | ---: | ---: |
+| 126M | 503 | 127 | 79 |
+| 300M | 1,217 | 305 | 190 |
+| 755M | 3,020 | 757 | 472 |
+
+## GGUF and Ollama
+
+<Note>The .mnm files for all three models are on [Hugging Face](https://huggingface.co/SuperGoatScriptGuy/Mnemonic), which is also where [the chat page](/chat) downloads them from.</Note>
+
+`bin\gguf` writes a checkpoint as a GGUF v3 file in f32, f16, q8_0 or q4_0, for llama.cpp and Ollama. The model fits
+llama.cpp's "llama" architecture with no reordering, since my RoPE rotates (2i, 2i+1) pairs like llama.cpp's does.
+`Wqkv` gets cut into `attn_q`, `attn_k` and `attn_v`, `W13` into `ffn_gate` and `ffn_up`, and there's no `output.weight`, because
+llama.cpp falls back to the token embedding when they're tied. The vocabulary goes in GPT-2 style, with every byte
+through GPT-2's byte-to-unicode map. llama.cpp insists that token texts are unique, so the 11 reserved specials are
+named `<|reserved_5|>` to `<|reserved_15|>`.
+
+To check the export, I ran the f32 GGUF under Ollama next to `bin\chat` on the f32 model file. Decoding greedily, they gave
+the same text, word for word, on 3 prompts of 60 tokens. The fitted int4 scales go into Ollama's q4_0 too, with a smaller
+gain: llama.cpp's perplexity for the 300M on 1.6 MB of FineWeb-Edu was 24.27 for f16, 24.80 for its own q4_0
+and 24.75 with the fitted scales, since its q4_0 already used all 16 levels.
+
+The pre-tokenizer is the one thing that doesn't carry over. llama.cpp hardcodes its split patterns, and none splits
+digits one or two at a time [like mine](/chapters/tokenizer), so I used "llama-bpe" (one to three). In training "1969" was
+19|69, and in Ollama it's 196|9. Every four-digit number comes out differently, and so do 439 of the 900 with three
+digits.
+
+For a long time I took that for a detail. Then the 755M got 12 questions with a year or a long number in them, through
+Ollama. It read 2 of them as they were written, and 2024 became "202". A model that has only ever seen years cut in two
+halves doesn't recognize them cut any other way. My own engines split numbers the way training did, so `bin\chat` and the
+chat page don't have the problem.
+
+`mkollama.bat` runs `bin\gguf` for q8_0, q4_0 and f16 and calls `ollama create` with `chat\Modelfile`, which holds the
+chat template, `<|end|>` as the stop token and the sampling defaults. After the checkpoint it takes the tag and the context length:
+
+<Run cmd=".\mkollama.bat checkpoint.ckpt 755m 2048" />
+
+The models are published as supergoatscriptguy/mnemonic, where `latest` is the 755M in q8_0 (803 MB). There are tags for
+its q4_0 and f16 versions, and for the 300M and the 126M. [The models page](/models) lists them all, with two settings
+that help against replies that loop. On the CPU with 10 threads, Ollama ran the 126M at about 390 tokens a second in q8_0 and
+570 in q4_0. `bin\chat` did 277 and 309 at the time, and [the CPU engine](/chapters/cpu-engine#the-thread-pool) is about
+what I did with that gap.

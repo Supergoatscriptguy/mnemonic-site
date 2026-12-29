@@ -1,0 +1,6 @@
+---
+// lets a table use the whole sheet. with `stack` its rows turn into blocks on a phone, for
+// a table that's mostly sentences
+const { stack = false } = Astro.props
+---
+<div class:list={['wide', { stack }]}><slot /></div>

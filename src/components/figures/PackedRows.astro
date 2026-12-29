@@ -1,0 +1,50 @@
+---
+// two rows of chat training data as bin\chatpack fills them. each number is a stretch of
+// tokens, in turn what the model only reads and what it learns to write. not real rows
+const alt =
+  'Two rows of 2,048 tokens. The first holds three conversations one after another and then some padding. The second starts with a short identity conversation, and two ordinary ones and padding follow. In every conversation, the user’s messages are marked as tokens the model only reads, and the replies as tokens it learns to write.'
+const rows = [
+  { note: 'conversations until nothing more fits', convs: [[34, 92, 26, 84], [58, 150], [18, 52, 14, 46]] },
+  { note: 'an identity conversation only goes first', convs: [[14, 34], [44, 118, 30, 104], [66, 160]] },
+]
+const draw = w => {
+  const big = w > 400
+  const k = w / 656
+  return {
+    w, big,
+    rows: rows.map(r => {
+      let x = 0
+      const cells = r.convs.flatMap(c => {
+        const from = x
+        const parts = c.map((n, i) => {
+          const cell = { x, w: n * k - 1.5, cls: i % 2 ? 'cpu' : 'cpu-wash' }
+          x += n * k
+          return cell
+        })
+        x += big ? 6 : 4
+        return [{ from, to: from + c.reduce((a, b) => a + b) * k - 1.5 }, ...parts]
+      })
+      return { note: r.note, cells, pad: x }
+    }),
+  }
+}
+---
+{[656, 350].map(draw).map(({ w, big, rows }) => (
+  <svg class={big ? 'big' : 'small'} viewBox={`0 0 ${w} ${big ? 224 : 268}`} role="img" aria-label={alt}>
+    {rows.map((r, i) => (
+      <g transform={`translate(0 ${i * 88})`}>
+        <text x="0" y="16">{r.note}</text>
+        {r.cells.map(c => c.cls
+          ? <rect class={c.cls} x={c.x} y="36" width={c.w} height="34" />
+          : <path class="ln" d={`M${c.from + 0.75} 33 V27 H${c.to - 0.75} V33`} />)}
+        <rect class="ln" x={r.pad + 0.75} y="36.75" width={w - r.pad - 1.5} height="32.5" />
+      </g>
+    ))}
+    {[['cpu', 'tokens it learns to write'], ['cpu-wash', 'tokens it only reads'], ['ln', 'padding']].map(([cls, t], i) => (
+      <g transform={big ? `translate(${[0, 214, 396][i]} 192)` : `translate(0 ${188 + i * 26})`}>
+        <rect class={cls} x="0.75" y="0.75" width="20" height="16" />
+        <text x="30" y="14">{t}</text>
+      </g>
+    ))}
+  </svg>
+))}

@@ -1,0 +1,13 @@
+{
+  "/0-toolchain": "/chapters/toolchain",
+  "/1-foundations": "/chapters/library",
+  "/2-data": "/chapters/data",
+  "/3-tokenizer": "/chapters/tokenizer",
+  "/4-gpu": "/chapters/gpu",
+  "/5-transformer": "/chapters/transformer",
+  "/6-pretraining": "/chapters/pretraining",
+  "/7-chat": "/chapters/chat-tuning",
+  "/8-inference": "/chapters/quantization",
+  "/9-optimization": "/chapters/cpu-engine",
+  "/10-browser": "/chapters/browser-engine"
+}

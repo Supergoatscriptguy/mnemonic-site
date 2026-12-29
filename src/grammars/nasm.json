@@ -1,0 +1,65 @@
+{
+  "name": "nasm",
+  "scopeName": "source.nasm",
+  "patterns": [
+    { "include": "#comment" },
+    { "include": "#preproc" },
+    { "include": "#label" },
+    { "include": "#section" },
+    { "include": "#data" },
+    { "include": "#op" },
+    { "include": "#operand" }
+  ],
+  "repository": {
+    "comment": { "match": ";.*$", "name": "comment.line.nasm" },
+    "preproc": {
+      "patterns": [
+        {
+          "match": "^\\s*(%(?:i?macro|endmacro|rep|endrep|exitrep|i?define|i?xdefine|undef|assign|if\\w*|elif\\w*|else|endif|include|push|pop|rotate|error|warning|use|line))\\b(?:\\s+(\\w+)(?=\\s+\\d))?",
+          "captures": { "1": { "name": "keyword.directive.nasm" }, "2": { "name": "entity.name.label.nasm" } }
+        },
+        {
+          "match": "^\\s*(%%\\w+)(:)?(?=\\s+d[bwdq]\\b|\\s*:|\\s*$)",
+          "captures": { "1": { "name": "entity.name.label.nasm" } }
+        }
+      ]
+    },
+    "label": {
+      "match": "^\\s*(\\.?[A-Za-z_][\\w.]*)(:)",
+      "captures": { "1": { "name": "entity.name.label.nasm" }, "2": { "name": "punctuation.nasm" } }
+    },
+    "section": {
+      "match": "^\\s*(section|segment|global|extern|default|bits|align|alignb|struc|endstruc|istruc|iend|at|cpu|use64)\\b",
+      "captures": { "1": { "name": "keyword.directive.nasm" } }
+    },
+    "data": {
+      "match": "(?<=[\\w:]\\s{1,40}|^\\s{0,40})\\b(d[bwdqto]|res[bwdqto]|equ|times|incbin)\\b",
+      "name": "keyword.directive.nasm"
+    },
+    "op": {
+      "patterns": [
+        {
+          "match": "^\\s*((?:lock|rep|repe|repz|repne|repnz)\\s+)?([a-z][a-z0-9]*|[A-Z][A-Z0-9_]*)(?=\\s|$)",
+          "captures": { "1": { "name": "keyword.op.nasm" }, "2": { "name": "keyword.op.nasm" } }
+        },
+        {
+          "match": "^\\s*(\\{\\w+\\})\\s+([a-z][a-z0-9]*)(?=\\s|$)",
+          "captures": { "1": { "name": "keyword.directive.nasm" }, "2": { "name": "keyword.op.nasm" } }
+        }
+      ]
+    },
+    "operand": {
+      "patterns": [
+        { "match": "'[^']*'|\"[^\"]*\"|`[^`]*`", "name": "string.nasm" },
+        { "match": "%(?:%\\w+|\\w+|\\{[^}]*\\})", "name": "variable.symbol.nasm" },
+        {
+          "match": "\\b(?:[re]?(?:ax|bx|cx|dx|si|di|bp|sp)|[abcd][lh]|(?:si|di|bp|sp)l|r(?:[89]|1[0-5])[dwb]?|[xyz]mm(?:[12]?\\d|3[01])|k[0-7]|st[0-7]?|[re]?ip|[cdefgs]s)\\b",
+          "name": "variable.register.nasm"
+        },
+        { "match": "\\b(?:0x[0-9a-fA-F]+|[0-9][0-9a-fA-F]*h|[01]+b|\\d+(?:\\.\\d+)?(?:e[+-]?\\d+)?)\\b", "name": "constant.numeric.nasm" },
+        { "match": "\\b(?:byte|word|dword|qword|xmmword|yword|rel|abs|near|short)\\b", "name": "storage.size.nasm" },
+        { "match": "[A-Za-z_.$?][\\w.$?]*", "name": "variable.symbol.nasm" }
+      ]
+    }
+  }
+}

@@ -1,0 +1,129 @@
+---
+layout: ../../layouts/Chapter.astro
+lead: How I set up an assembler, a linker, a build script and a debugger on Windows, and got a 3 KB hello world running with no C runtime behind it.
+---
+import StackAtCall from '../../components/figures/StackAtCall.astro'
+import { kit } from '../../components/mdx.js'
+export const components = kit
+
+The rule for this project is that everything is assembly: x86-64 in NASM syntax on the CPU, hand-written PTX on
+the GPU, and hand-written WebAssembly in the browser. The finished programs use no C, no C runtime and no
+third-party libraries. The only code I didn't write is Windows itself, which I reach through kernel32 (and winhttp
+for downloads), and the NVIDIA driver's `nvcuda.dll`. This chapter is about the smallest version of that: one source
+file in, one program out, and a line of text on the screen.
+
+## The tools
+
+<Note>The machine: an RTX 5070 Ti with 16&nbsp;GB, a Core Ultra 7 265F (8 performance cores and 12 efficiency cores, 20 threads) and 32 GB of RAM.</Note>
+
+I installed NASM 3.02 with winget. For linking I chose `link.exe` from the Visual Studio 2026 Build Tools over
+GoLink, because it was already installed and it writes PDB debug files. The linker also needs `kernel32.lib` from
+the Windows SDK, but that file is only an import table: it tells the linker which names live in `kernel32.dll` and
+contains no code at all. The debugger is x64dbg, also from winget.
+
+The CUDA toolkit happens to be installed on this machine too, but nothing in the project uses it. The GPU code is
+PTX text, and the graphics driver compiles it when a program loads it.
+
+To build any of it yourself you need Windows 10 or 11 on x64 and these:
+
+| What | Where the build looks for it |
+| --- | --- |
+| [NASM](https://www.nasm.us) | `%LOCALAPPDATA%\bin\NASM\` |
+| The MSVC linker, from the Visual Studio Build Tools | wherever they are, vswhere finds them |
+| The Windows SDK, for `kernel32.lib` | version 10.0.26100.0, change the `SDKLIB` line in `build.bat` if yours is different |
+
+Training also needs an NVIDIA card with bf16 tensor cores, which is the RTX 30 series or newer, and training in FP8
+(`fp8=1`) an RTX 50 series card. After that a program is one command, and `.\test.bat` builds every program and runs all
+the tests:
+
+<Run cmd={['.\\build.bat test\\hello', '.\\bin\\hello']} />
+
+## Hello world with no C runtime
+
+A C program doesn't really start at `main`. The C runtime's startup code runs first and calls `main` once it has
+set things up. Without it, the linker's `/entry:start` option makes my label `start` the first instruction the
+program runs, and `/nodefaultlib` stops the linker from pulling in any C library. Everything the program does
+after that is a call into kernel32:
+
+<Excerpt id="hello">The program ends with `ExitProcess` because there is nothing to return to.</Excerpt>
+
+`GetStdHandle` returns the console's output handle in `rax`. `WriteFile` takes five arguments: the handle, the text, its
+length, a pointer where it stores how many bytes it wrote, and a null pointer for overlapped I/O. The first four go
+in `rcx`, `rdx`, `r8` and `r9`, and the fifth goes on the stack at `[rsp+32]`. The finished `hello.exe` was 3 KB.
+
+Two lines in this file matter more than they look. `default rel` at the top makes NASM address `msg` relative to
+the instruction pointer. Without it NASM emits 32-bit absolute addresses, which break once Windows loads the
+program above 4 GB, and with address space randomization it does that by default. And `call WriteFile` doesn't
+jump straight into kernel32. It lands on a stub the linker generates, `jmp [__imp_WriteFile]`, which reads the
+real address from the import table. `call [rel __imp_WriteFile]` would skip the stub, but that only matters in a
+hot loop.
+
+## The calling convention
+
+Every call into Windows, and every call between my own routines, follows the Win64 calling convention, and the
+assembler never warns me when I break it. These are the rules that come up all the time:
+
+- The first four integer or pointer arguments go in `rcx`, `rdx`, `r8` and `r9`, and floating-point ones in `xmm0` to
+  `xmm3`. The fifth and later go on the stack at `[rsp+32]`, `[rsp+40]` and so on. Results come back in `rax` or `xmm0`.
+- The caller reserves 32 bytes of shadow space just above the return address. The callee may use it however it
+  likes, and several of my routines park an argument there instead of pushing it.
+- `rsp` has to be a multiple of 16 at every `call`.
+- `rax`, `rcx`, `rdx` and `r8` to `r11` can be trashed by any call. `rbx`, `rbp`, `rsi`, `rdi` and `r12` to `r15` have
+  to come back unchanged.
+
+The entry point is entered as if it had been called, so at `start` there is already a return address on the
+stack and `rsp` is 8 more than a multiple of 16. `sub rsp, 40` fixes both things at once: 32 bytes of shadow space
+for the calls it makes, plus 8 to get back to a multiple of 16. In `hello.asm` those 8 bytes are also where the fifth
+argument goes.
+
+<Figure caption="The stack at the call to WriteFile in hello.asm. Each row is 8 bytes and the higher addresses are on top.">
+  <StackAtCall />
+</Figure>
+
+In a routine that also pushes registers the pushes count too, so the check I run on every function is that
+pushes × 8 plus the `sub` comes to 8 modulo 16. [The pretraining chapter](/chapters/pretraining#a-stack-that-was-8-bytes-off)
+has the story of the one routine that got this wrong.
+
+<Note>Writing a 32-bit register zeroes the top half of the 64-bit one, so `mov ecx, eax` is a free zero-extend. Writing an 8-bit or 16-bit register doesn't do that.</Note>
+
+The bug I hit most often came from the register rules. A value left in `rax` or `rdx` is gone after the next call,
+including calls hidden inside my own macros, so anything that has to survive a call goes in a preserved register
+or on the stack. Even `cpuid` counts: it writes `ebx`, and `rbx` is one of the preserved registers, so the feature
+detection code pushes and pops it.
+
+Two habits follow from the rules. A tail call is a `jmp` to another routine with `rsp` untouched, so
+that routine's `ret` goes straight back to my caller. And a routine that never returns, like the one that prints
+an error and exits, can start with `and rsp, -16` and stop caring how it was reached.
+
+## The build script
+
+`build.bat test\hello` assembles `test\hello.asm` and links `bin\hello.exe`. NASM runs with `-f win64 -g -F cv8`,
+which makes a 64-bit object file with CodeView debug information. The linker runs with
+`/subsystem:console /entry:start /nodefaultlib /debug /incremental:no /map`, plus `kernel32.lib`. The script finds
+`link.exe` with vswhere, Visual Studio's own locator, so no version number is written into a path.
+
+[The shared library](/chapters/library) lives in `lib\`, and `build.bat` assembles every file in it and links all of
+them into every program, since the whole library is small. When [the data pipeline](/chapters/data) arrived, programs
+started to need modules from other folders, and the downloader needed `winhttp.lib`. Instead of a project file,
+each program lists what it needs in its own source, on lines like `; uses: data\parquet data\zstd`, and `build.bat`
+reads them:
+
+<Excerpt id="build-uses">The `MOD` lines turn `data\zstd` into `data_zstd` for the object file's name.</Excerpt>
+
+`findstr /b` finds the line that begins with `; uses:`, and `for /f` splits it at the first colon, so `%%b` is the
+list of modules. Batch files had a few traps of their own. `for /f` skips any line that starts with a semicolon,
+because that is its default end-of-line character, so the lookup needs `eol=#`. A variable named `LINK` would break the
+build, because `link.exe` reads `%LINK%` as extra command line options. And a .bat file
+saved with Unix line endings can make cmd fail to find its `goto` labels, so the repository's `.gitattributes`
+forces CRLF.
+
+## The debugger
+
+`debug.bat hello` opens `bin\hello.exe` in x64dbg. Because of the CodeView information and the PDB the linker
+writes, x64dbg shows my own labels instead of bare addresses. `/incremental:no` is there for the debugger too:
+without it the linker pads the program with jump thunks, which makes stepping through it confusing.
+
+The `/map` option writes a text file, `bin\hello.map`, that lists the address of every label in
+the program. That matters for crashes that happen without the debugger attached.
+[The crash handler](/chapters/data#two-bugs-and-a-crash-handler) prints the faulting address as an offset into the exe,
+and the map file says which routine that offset belongs to.

@@ -1,0 +1,134 @@
+---
+layout: ../layouts/Page.astro
+title: From a data file to a reply
+lead: How Mnemonic works, on one page, in the order things happen. It takes about eight minutes to read.
+---
+import Int4Group from '../components/figures/Int4Group.astro'
+import TokenViewer from '../components/TokenViewer.jsx'
+import LossChart from '../components/figures/LossChart.astro'
+import { kit } from '../components/mdx.js'
+export const components = kit
+
+A language model is a very long list of numbers and a program that multiplies with them. The numbers start out random, and
+training adjusts them until the model is good at guessing the next word. This page follows that from the first file to
+the first reply, with a piece of the code that does the work at each of the eight stops. Registers of the CPU are blue in the
+listings, and registers of the GPU are copper. The chapter behind each stop is linked next to it.
+
+## Unpacking the text
+
+<Note>[The data pipeline](/chapters/data)</Note>
+
+The model learned to write from FineWeb-Edu, a public collection of educational web pages. It comes as Parquet files
+compressed with zstd, and since this project uses no libraries, I wrote the reader and the decompressor myself.
+A lot of zstd is reading numbers that are only a few bits long, one after another, from the end of a block of bytes to its
+start. The usual way keeps a small buffer of bits and refills it. I only keep a position that counts down, and then reading n
+bits is a subtraction, a load, a shift and a mask:
+
+<Excerpt id="getbits" mark="94,98,101-102">`rcx` is n, `r8` is the first byte and `r9` the position in bits. The marked lines are the four steps.</Excerpt>
+
+One thread gets 850 MB of text a second out of the files this way.
+
+## Turning the text into numbers
+
+<Note>[The tokenizer](/chapters/tokenizer), with the story of a shift that went the wrong way</Note>
+
+The model never sees letters. The text is cut into tokens first, and a token is a piece of text, often a word or a part of
+one, with a number from 0 to 32,767. Which pieces there are came out of the data too. The tokenizer started with single
+bytes and joined the two neighbours that occur together most often into a new token, 32,496 times over. To find a pair it
+uses `vpcmpeqw`, which compares 16 tokens at once. This is the finished tokenizer, and you can type in the box:
+
+<TokenViewer client:visible />
+
+All the files together came to 20 billion tokens, and the biggest model has seen 15 billion of them.
+
+## Multiplying matrices
+
+<Note>[Talking to the GPU](/chapters/gpu)</Note>
+
+What the model knows is in its parameters, or weights, the numbers that training adjusts. The biggest version has 755
+million, arranged in matrices, and most of the work of training is multiplying matrices, which I'll call a matmul. That
+happens on the graphics card, in PTX, the assembly language of NVIDIA's GPUs. A GPU runs its threads in groups of 32 that all do
+the same instruction, and it has tensor cores, the parts that multiply two small tiles of a matrix in one go. This is the
+inner loop of my simplest matmul:
+
+<Excerpt id="gemm-mma1" mark="128-129">Each thread loads its own few numbers of the tiles A and B, and `%f0` to `%f3` are its part of the sums.</Excerpt>
+
+One `mma.sync` makes the 32 threads together do 2,048 multiplies and adds. The inputs are bf16, a 16-bit float with the
+range of a 32-bit one, and the sums are 32-bit. This loop reaches 17 TFLOPS, which is 17 trillion operations a second. The
+one I train with keeps its tiles closer to the tensor cores and does 88.
+
+## Running one layer
+
+<Note>[A transformer in PTX](/chapters/transformer)</Note>
+
+The model is a stack of layers, 28 in the biggest one. A layer gets a row of numbers for every token. It lets each token look
+at the ones before it, which is called attention, then it works on every token by itself, and it adds both results to what
+came in. On the CPU's side that is a list of launches, one for each small program on the GPU. This is the attention half:
+
+<Excerpt id="layer-fwd">`rsi` points at the layer's buffers. `MM` launches a matmul of the first two arguments into the third, and adds the fourth.</Excerpt>
+
+The first matmul makes a query, a key and a value for each token. `rope` rotates the queries and keys by the token's
+position. `attn_fwd` compares each query with the keys before it and mixes the values by how well they match, and the
+last matmul adds the outcome to the layer's input. After the last layer, one more matmul gives a score to each of the 32,768
+tokens that could come next.
+
+## Learning from a mistake
+
+<Note>[Checking the gradients](/chapters/transformer#checking-the-gradients), or how I know the backward pass is right</Note>
+
+In training the model guesses the next token at every position in a real text. The loss is how surprised it was by the token that
+really came, and the backward pass goes through the layers in reverse to work out for each weight which way to move it to be
+less surprised, which is mostly matmuls again. Then the optimizer, AdamW, moves all the weights a little. It doesn't
+follow the newest direction alone. It keeps a running average for every weight, its momentum, and these ten lines
+update one of them:
+
+<Excerpt id="adam16">`%f14` becomes the new direction and `%f15` the average. `%f2` and `%f9` say how much of the old and of the new to take.</Excerpt>
+
+The average is stored in 16 bits and becomes a 32-bit float for the arithmetic, which takes one `shl`. Without small formats
+like this one the biggest model wouldn't have fit in the card's 16 GB.
+
+## Eight days on one card
+
+<Note>[Pretraining](/chapters/pretraining), and the tuning that comes after it in [Teaching it to chat](/chapters/chat-tuning)</Note>
+
+The weights move once every 524,288 tokens. For the 755M that was 28,611 steps in 8.3 days, on one RTX 5070 Ti. The chart
+shows the validation loss along the way, which is how surprised a model is by text it never trained on, so lower is
+better:
+
+<Figure>
+  <LossChart />
+  <Fragment slot="caption">The 126M sees 1,024 tokens of context and the others 2,048. During its run the 755M was measured on a smaller sample, which reads about 0.04 too high. The ring is its result on the same text as the 300M.</Fragment>
+</Figure>
+
+I can stop a run with Ctrl+C and go on later, and the weights come out bit for bit as if it had never stopped. The model that
+comes out can continue a text but not answer a question. For that it gets fine-tuning, which is more training, on
+conversations, 5.1 hours of it for the 755M.
+
+## Shrinking the weights
+
+<Note>[Quantization and Ollama](/chapters/quantization)</Note>
+
+At full precision the 755M is a 3 GB file, and the chat program has to read every weight from memory for each token it
+writes. So the weights get quantized, which means stored in 8 or 4 bits. In the 4-bit format 32 neighbours share one
+scale, and each of them is rounded to a small whole number that gets multiplied by it later:
+
+<Figure caption="A group of 32 weights in 4 bits each. Byte j holds weight j and weight j + 16, so one shift and one mask take 32 of them apart. The scales of a matrix are stored together, after all of its groups.">
+  <Int4Group />
+</Figure>
+
+That makes it 472 MB. In 8 bits it's 757 MB and answers like the full version.
+
+## Writing a reply
+
+<Note>[The CPU engine](/chapters/cpu-engine) and [The browser engine](/chapters/browser-engine)</Note>
+
+Now an ordinary CPU can run it. Your message goes through the layers as tokens, the scores for the next token become
+probabilities, one token is drawn, and it goes back in to get the one after it. What the earlier tokens left behind
+is kept in the KV cache, so nothing gets computed twice. The work is dot products of 8-bit numbers, and there's an
+instruction for that. This macro has three versions, for what different CPUs can do:
+
+<Excerpt id="dot-paths" mark="65,71,76">`%2` holds 32 weights, `%3` is the address of 32 inputs, and `%1` gets eight 32-bit sums.</Excerpt>
+
+`vpdpbssd` does 32 multiplies and adds in one instruction. The other two paths first move the signs from one side to the
+other, and all three get the same sums. On my CPU the 755M writes about 85 tokens a second. The chat page on this site does
+the same in WebAssembly, on your computer. You can [chat with it there](/chat), or go on with [the chapters](/chapters).

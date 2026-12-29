@@ -1,0 +1,47 @@
+---
+// the stack at call WriteFile in hello.asm, one row for each 8 bytes, high addresses on top.
+// a row's bottom edge is its address, so rsp is a line under a row
+const alt =
+  'Seven 8-byte rows of stack. On top the return address that start was entered with. Under it the five rows that sub rsp, 40 makes: the fifth argument at rsp plus 32, and 32 bytes of shadow space with room for r9, r8, rdx and rcx. Under those runs the line where rsp is at the call, a multiple of 16. The lowest row is the return address that the call pushes.'
+const rows = [
+  ['[rsp+40]', 'return address', 'band'],
+  ['[rsp+32]', '5th argument, 0', 'cpu-wash'],
+  ['[rsp+24]', 'room for r9', 'cpu-wash'],
+  ['[rsp+16]', 'room for r8', 'cpu-wash'],
+  ['[rsp+8]', 'room for rdx', 'cpu-wash'],
+  ['[rsp]', 'room for rcx', 'cpu-wash'],
+  ['', 'return address', 'band'],
+]
+const draw = w => {
+  const big = w > 400
+  return { w, big, x: big ? 84 : 78, cw: big ? 206 : 122, h: 36, top: 4 }
+}
+// text on more than one line, centred on y
+const lines = (s, y) => s.map((t, i) => [t, y + 5 + (i - (s.length - 1) / 2) * 18])
+---
+{[656, 350].map(draw).map(({ w, big, x, cw, h, top }) => {
+  const at = i => top + i * h
+  const r = x + cw
+  const side = r + 30
+  return (
+    <svg class={big ? 'big' : 'small'} viewBox={`0 0 ${w} ${at(7) + 12}`} role="img" aria-label={alt}>
+      {rows.map(([adr, what, fill], i) => (
+        <>
+          <text class="m q" x={x - 10} y={at(i) + 22} text-anchor="end">{adr}</text>
+          <rect class={fill} x={x} y={at(i) + 1} width={cw} height={h - 2} />
+          <text x={x + 12} y={at(i) + 22}>{what}</text>
+        </>
+      ))}
+
+      {lines(big ? ['from the call that entered start'] : ['from entering', 'start'], at(0) + (big ? 17 : 15)).map(([t, y]) => <text class="q" x={side} y={y}>{t}</text>)}
+      <path class="ln" d={`M${r + 8} ${at(1) + 2} h8 V${at(6) - 3} h-8`} />
+      <text class="m" x={side} y={at(1) + 23}>sub rsp, 40</text>
+      <path class="hair" d={`M${side} ${at(2) + 2} v${4 * h - 5}`} />
+      {lines(big ? ['32 bytes of shadow space, which', 'WriteFile may use as it likes'] : ['32 bytes of', 'shadow space'], at(4)).map(([t, y]) => <text x={side + 12} y={y}>{t}</text>)}
+
+      <path class="ln cpu" stroke-width="2.5" d={`M0 ${at(6)} H${w}`} />
+      <text class="b" x={side} y={at(6) + 21}>{big ? 'rsp at the call, a multiple of 16' : 'rsp, a multiple'}</text>
+      <text class={big ? 'q' : 'b'} x={side} y={at(6) + 40}>{big ? 'the call itself pushes the last row' : 'of 16'}</text>
+    </svg>
+  )
+})}

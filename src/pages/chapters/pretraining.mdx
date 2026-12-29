@@ -1,0 +1,150 @@
+---
+layout: ../../layouts/Chapter.astro
+lead: How I trained a 126M model in 19 hours, a 300M in about 90 and a 755M in eight days, all three at home on one RTX 5070 Ti.
+---
+import LossChart from '../../components/figures/LossChart.astro'
+import { kit } from '../../components/mdx.js'
+export const components = kit
+
+The trainer first worked from start to finish on [a small model](/chapters/transformer#the-dev-run): forward and
+backward passes in PTX, every fast kernel checked against a naive one, gradients checked with finite differences,
+AdamW, checkpoints. Pretraining is where all of that has to keep working for days in a row.
+
+## The presets
+
+<Note>The dev preset was only ever for testing. It trains at about 381,000 tokens a second.</Note>
+
+Every hyperparameter comes from a config file, so a different model is a different argument:
+
+<Run cmd={['.\\build.bat train\\train', '.\\bin\\train main']} />
+
+| Preset | dev | main | stretch | large |
+| --- | ---: | ---: | ---: | ---: |
+| Parameters | 22M | 126M | 304M | 755M |
+| Layers | 6 | 16 | 24 | 28 |
+| Width | 384 | 768 | 1,024 | 1,536 |
+| Heads (q/kv) | 6/2 | 12/4 | 16/4 | 24/8 |
+| Context | 512 | 1,024 | 2,048 | 2,048 |
+| Tokens | 1B | 5B | 10B | 15B |
+
+Stretch is the model I call the 300M everywhere else. They all share the same 32,768-token vocabulary and the same
+Llama-style layout: RoPE, RMSNorm, SwiGLU, grouped-query attention, no biases, and the input embedding doubling as the
+output layer.
+
+## One step
+
+<Note>The 300M's settings: 524,288 tokens a step, a learning rate of 5e-4 after 1,000 warmup steps falling to 5e-5, weight decay 0.1, and gradients clipped at a norm of 1.0.</Note>
+
+An optimizer step is 524,288 tokens. The 300M only fits four sequences of 2,048 tokens on the card at once, which
+takes 14.8 of its 15.9 GiB, so one step is 64 micro-batches. Each one runs forward and backward, and the
+gradients pile up in fp32. Then AdamW updates the fp32 master weights once. The matmuls run on the tensor cores in
+bf16 with fp32 accumulation (`mma.sync`). The learning rate warms up for 1,000 steps to 5e-4, then follows a
+cosine down to a tenth of that.
+
+The 755M has room for only one sequence of 2,048 tokens at a time, so a step is 256 micro-batches, and its learning rate
+peaks at 4e-4. It fits at all because the matmuls inside its layers run in 8-bit floats and AdamW's two moments are
+stored in bf16, which are the `fp8=1` and `adam16=1` lines in its config.
+
+## Watching it
+
+Every 10 steps the trainer redraws a progress bar in place in the console, and writes the same numbers to a log.
+Here are two lines from the 300M run's log, one from halfway through and one from the very end, cut down to the main fields:
+
+```text
+step=9530  loss=3.0273 val=2.9821 tok/s=29576 tflops=62.89
+step=19070 loss=2.7597 val=2.8406 tok/s=31914 tflops=67.87
+```
+
+## Checkpoints
+
+A run this long gets interrupted, by me or by Windows. Ctrl+C lets the current step finish, saves and exits, and a
+second Ctrl+C quits on the spot. It also saves by itself, for the 755M every 1,000 steps or 20 minutes, and keeps the
+last three. A checkpoint of that model is 9 GB and takes about 19 seconds to write.
+
+A checkpoint has everything an exact resume needs: the weights, both of Adam's moments, the step, the learning
+rate schedule's position, the random number generator and where the data loader was. It's written to a temporary
+file first, and only once that's flushed to disk does a single rename put it in place. A crash halfway through a
+save leaves the old checkpoint untouched:
+
+<Excerpt id="ckpt-rename" mark="77">`r13` holds the temporary file’s name and `r12` the real one.</Excerpt>
+
+There's a test for it (`test\resume`): it stops a run partway, resumes it, and checks that the weights come out
+bit for bit the same as a run that never stopped.
+
+## The three runs
+
+| | 126M | 300M | 755M |
+| --- | ---: | ---: | ---: |
+| Tokens, in billions | 5 | 10 | 15 |
+| Steps | 9,537 | 19,074 | 28,611 |
+| Hours of training | 19.3 | 90.4 | 198.4 |
+| Tokens a second | 72,000 | 32,000 | 21,000 |
+| TFLOPS | 60 | 68 | 106 |
+| GPU memory, GiB | 8.4 | 14.8 | 14.8 |
+| Validation loss | 3.101 | 2.841 | 2.633 |
+
+The speeds are from the end of each run, and the memory is everything in use on the card, the desktop included. The 126M
+got through its run in less than a day. The 300M had one forced exit that cost about 94 steps, and one planned pause
+halfway to swap in a faster backward pass, which puts the weight gradients on a second CUDA stream and took it from
+29,600 tokens a second to 32,000. By 5 billion tokens it had already passed where the 126M finished.
+
+The 755M started on 5 October and finished on 16 October, and 8.3 days of that were training. I paused it twice, and it
+stopped uncleanly twice. One of those cost 8 steps. The other was a blue screen, about a minute after the trainer had
+saved a checkpoint, and because that save was complete it only cost 2 steps.
+
+<Figure caption="Validation loss on held-out FineWeb-Edu. The 126M sees 1,024 tokens of context and the other two 2,048, so they aren’t exactly comparable. During its run the 755M was measured on a smaller sample of that text, which reads about 0.04 too high, so its line ends at 2.676. The ring is its result on the same text as the 300M.">
+  <LossChart />
+</Figure>
+
+The last sample the 300M wrote on its own, from the prompt "The history of":
+
+<Said who="300M">
+The history of Canada, spanning more than 65 years, has been inextricably linked to the country's development.
+A country beset by political instability, it has served as a hub for various international organizations,
+including the World Bank, the United…
+</Said>
+
+It's fluent and confidently wrong, which is about what you'd expect from a base model this size. This is the 755M,
+at temperature 0.8, on a subject it does know:
+
+<Said who="755M">
+Photosynthesis is a chemical process in which plants and certain microorganisms convert the sun's energy into chemical
+energy…
+</Said>
+
+Making these models answer questions is [the chat tuning chapter](/chapters/chat-tuning).
+
+## A stack that was 8 bytes off
+
+The bug that cost me the most time wasn't in a GPU kernel. One routine in the trainer pushed four registers and then
+subtracted 32 from `rsp`, so everything it called ran with the stack 8 bytes off the 16-byte alignment Windows
+expects. Nothing noticed for a long time. Then, 55 million tokens into a dev run, the data loader crossed into the
+next token file and called `CreateFileA` from there. The fault happened inside a system DLL, so my crash handler,
+which only reports crashes in my own code, stayed quiet, and the console window just vanished.
+
+I found it by cutting the data into three tiny files, so the loader switched files every few steps and the crash
+came right away. Since then I check every function against one rule: pushes × 8 + the `sub` has to come to 8
+modulo 16.
+
+## A learning rate that dropped by itself
+
+When I restarted the 755M at step 17,694, I gave it 15 billion tokens as its length. It had started with 20 billion. The
+trainer doesn't store the learning rate, it computes it from the step and the total number of steps, so the shorter run
+got a different cosine. The rate went from 2.49e-4 to 1.62e-4 between one step and the next, and the loss fell faster
+for a while: 0.02 between two validation passes, where the ones around it were 0.004 to 0.008 apart. It's
+the dip in the chart above, just after 9 billion tokens. I put that down to the data at first, and only saw the jump in the
+log weeks after the run had finished. The timing says it was the lower rate, but I haven't tested that. A resume should
+refuse to go on with a different length than the one it started with.
+
+## Tests that passed on NaN
+
+After the 755M's run I went through my own tests, and the checks of the GPU kernels had a hole in them. They kept the largest
+error so far with `vmaxss`, and when one of its operands is NaN, `vmaxss` returns the second one. So a NaN went into the
+running maximum, and the next value replaced it. The verdict at the end was just as blind: `comisd` sets the same carry
+flag for "unordered" as for "below", so a NaN error counted as smaller than the tolerance. A broken kernel could have
+passed. Now the maximum is taken over the bits, as unsigned integers:
+
+<Excerpt id="nan-max" mark="602-603">`xmm5` is the mask `0x7fffffff`, which clears the sign. `xmm2` collects the largest error and `xmm3` the largest reference value.</Excerpt>
+
+A NaN's bits are above infinity's, so once one gets in, it stays. The verdict asks whether the tolerance is above the
+error, with `seta`, and that is false for a NaN. All the kernels still passed.

@@ -1,50 +1,8 @@
 [
-  {
-    "id": "mnemonic-300m-int8",
-    "name": "Mnemonic 300M",
-    "file": "mnemonic-300m-q8.mnm",
-    "url": "https://huggingface.co/SuperGoatScriptGuy/Mnemonic/resolve/main/mnemonic-300m-q8.mnm",
-    "bytes": 305307648,
-    "about": "The second version, with 24 layers. It was pretrained on 10 billion tokens of FineWeb-Edu and then tuned for chat on smol-smoltalk. The weights are int8, which loses almost nothing against full precision at a quarter of the size."
-  },
-  {
-    "id": "mnemonic-300m-int4",
-    "name": "Mnemonic 300M, smaller download",
-    "file": "mnemonic-300m-q4.mnm",
-    "url": "https://huggingface.co/SuperGoatScriptGuy/Mnemonic/resolve/main/mnemonic-300m-q4.mnm",
-    "bytes": 190259200,
-    "about": "The same model with int4 weights. The download is 40% smaller and it runs a little faster, but its answers are slightly worse."
-  },
-  {
-    "id": "mnemonic-755m-int8",
-    "name": "Mnemonic 755M",
-    "file": "mnemonic-755m-q8.mnm",
-    "url": "https://huggingface.co/SuperGoatScriptGuy/Mnemonic/resolve/main/mnemonic-755m-q8.mnm",
-    "bytes": 757008384,
-    "about": "The newest and biggest version, with 28 layers. It was pretrained on 15 billion tokens of FineWeb-Edu and tuned for chat on smol-smoltalk. It knows more than the 300M and makes fewer mistakes, but the download is two and a half times bigger and it writes less than half as fast."
-  },
-  {
-    "id": "mnemonic-755m-int4",
-    "name": "Mnemonic 755M, smaller download",
-    "file": "mnemonic-755m-q4.mnm",
-    "url": "https://huggingface.co/SuperGoatScriptGuy/Mnemonic/resolve/main/mnemonic-755m-q4.mnm",
-    "bytes": 472213504,
-    "about": "The 755M with int4 weights. The download is 38% smaller and it runs a little faster, but its answers are slightly worse."
-  },
-  {
-    "id": "mnemonic-126m-int8",
-    "name": "Mnemonic 126M",
-    "file": "mnemonic-q8.mnm",
-    "url": "https://huggingface.co/SuperGoatScriptGuy/Mnemonic/resolve/main/mnemonic-q8.mnm",
-    "bytes": 126508032,
-    "about": "The first version, with 16 layers, pretrained on 5 billion tokens of FineWeb-Edu and tuned on smol-smoltalk. It is smaller than the 300M and about twice as fast."
-  },
-  {
-    "id": "mnemonic-126m-int4",
-    "name": "Mnemonic 126M, smaller download",
-    "file": "mnemonic-q4.mnm",
-    "url": "https://huggingface.co/SuperGoatScriptGuy/Mnemonic/resolve/main/mnemonic-q4.mnm",
-    "bytes": 78748672,
-    "about": "The 126M with int4 weights. This is the smallest download."
-  }
+  { "id": "300m-int8", "model": "300M", "weights": "int8", "file": "mnemonic-300m-q8.mnm", "bytes": 305307648, "memoryMB": 409, "ctx": 2048, "rev": 1 },
+  { "id": "300m-int4", "model": "300M", "weights": "int4", "file": "mnemonic-300m-q4.mnm", "bytes": 190259200, "memoryMB": 294, "ctx": 2048, "rev": 2 },
+  { "id": "755m-int8", "model": "755M", "weights": "int8", "file": "mnemonic-755m-q8.mnm", "bytes": 757008384, "memoryMB": 995, "ctx": 2048, "rev": 1 },
+  { "id": "755m-int4", "model": "755M", "weights": "int4", "file": "mnemonic-755m-q4.mnm", "bytes": 472213504, "memoryMB": 710, "ctx": 2048, "rev": 1 },
+  { "id": "126m-int8", "model": "126M", "weights": "int8", "file": "mnemonic-q8.mnm", "bytes": 126508032, "memoryMB": 163, "ctx": 1024, "rev": 1 },
+  { "id": "126m-int4", "model": "126M", "weights": "int4", "file": "mnemonic-q4.mnm", "bytes": 78748672, "memoryMB": 115, "ctx": 1024, "rev": 2 }
 ]

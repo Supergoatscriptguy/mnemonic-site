@@ -1,55 +1,102 @@
 ---
-import { existsSync } from 'node:fs'
+// a chapter: src/pages/chapters/<slug>.mdx with this as its layout. the title comes from
+// data/chapters.js, the frontmatter only has the lead sentence
 import Base from './Base.astro'
 import { chapters } from '../data/chapters.js'
+import excerpts from '../data/excerpts.json'
+import { links } from '../data/site.js'
+import { minutes } from '../lib/minutes.js'
 
-const { frontmatter } = Astro.props
-// only chapters that are written get links (the pages import this layout, so no glob here)
-const written = c => existsSync(`src/pages/${c.slug}.mdx`)
-const i = chapters.findIndex(c => c.slug === frontmatter.slug)
+const { frontmatter, headings } = Astro.props
+const slug = Astro.url.pathname.split('/').filter(Boolean).at(-1).replace(/\.html$/, '')
+const i = chapters.findIndex(c => c.slug === slug)
+const c = chapters[i]
+if (!c) throw new Error(`${slug} isn't in src/data/chapters.js`)
 const prev = chapters[i - 1]
 const next = chapters[i + 1]
+const sections = headings.filter(h => h.depth === 2)
+const tree = c.folder.includes('.') ? 'blob' : 'tree'
 ---
-<Base title={frontmatter.title} description={frontmatter.lead}>
-  <article class="main chapter">
-    <h1>{frontmatter.title}</h1>
-    <p class="lead">{frontmatter.lead}</p>
-    <slot />
-    <nav class="pager">
-      <div>
-        {prev && (written(prev) ? <a href={`/${prev.slug}`}>← {prev.title}</a> : <span>← {prev.title} [TODO]</span>)}
-      </div>
-      <div class="next">
-        {next
-          ? (written(next) ? <a href={`/${next.slug}`}>{next.title} →</a> : <span>{next.title} [TODO] →</span>)
-          : <a href="/">Back to the start →</a>}
-      </div>
-    </nav>
+<Base title={c.title} description={frontmatter.lead}>
+  <article class="sheet">
+    <div class="doc">
+      <h1>{c.title}</h1>
+      <p class="lead">{frontmatter.lead}</p>
+      <p class="facts muted">
+        <a href={`${links.github}/${tree}/${excerpts.commit}/${c.folder}`}><code>{c.folder}</code></a>{c.size && `, ${c.size}`}.
+        {minutes(slug)} minutes to read.
+      </p>
+      {sections.length > 3 && (
+        <nav class="contents" aria-label="On this page">
+          <ul>
+            {sections.map(h => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}
+          </ul>
+        </nav>
+      )}
+      <slot />
+      <nav class="pager" aria-label="Chapters">
+        <span class="prev">{prev && <>Before this<br /><a href={`/chapters/${prev.slug}`}>{prev.title}</a></>}</span>
+        <span class="next">{next && <>After this<br /><a href={`/chapters/${next.slug}`}>{next.title}</a></>}</span>
+        <a class="all" href="/chapters">All chapters</a>
+      </nav>
+    </div>
   </article>
 </Base>
 
 <style>
-  .chapter h1 {
-    margin-bottom: 0.5rem;
-  }
-  .lead {
-    font-style: italic;
-    color: var(--muted);
+  .facts {
+    font-size: 1rem;
     margin-bottom: 2.6rem;
   }
+  .contents {
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    margin-bottom: 2.4rem;
+  }
+  .contents ul {
+    list-style: none;
+    margin: 0;
+    padding: 0.5rem 0;
+    border-block: 1px solid var(--rule);
+  }
+  .contents li {
+    margin-block: 0.4rem;
+  }
+  .contents a {
+    text-decoration-color: transparent;
+  }
+  .contents a:hover {
+    text-decoration-color: var(--green);
+  }
   .pager {
-    display: flex;
-    justify-content: space-between;
-    gap: 2rem;
-    margin-top: 4.5rem;
-    padding-top: 1.2rem;
-    border-top: 1px solid var(--rule);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.6rem 2rem;
+    margin-top: 5rem;
+    padding-top: 1.4rem;
+    border-top: 2px solid var(--ink);
+    color: var(--muted);
+    font-size: 1rem;
+    clear: both;
+  }
+  .pager a {
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 1.125rem;
   }
   .pager .next {
     text-align: right;
-    margin-left: auto;
   }
-  .pager span {
-    color: var(--muted);
+  .pager .all {
+    font-weight: 400;
+    font-size: 1rem;
+    justify-self: start;
+  }
+  @media (min-width: 1180px) {
+    .contents {
+      float: right;
+      width: var(--side);
+      margin-bottom: 1.5rem;
+    }
   }
 </style>

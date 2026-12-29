@@ -1,0 +1,9 @@
+---
+// a drawing, a chart or a table with a caption. wide uses the whole sheet, not just the
+// text column
+const { caption, wide = false } = Astro.props
+---
+<figure class:list={{ wide }}>
+  <slot />
+  <figcaption>{caption ?? <slot name="caption" />}</figcaption>
+</figure>

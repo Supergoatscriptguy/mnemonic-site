@@ -1,0 +1,7 @@
+---
+// inline code in the mdx pages. up to 24 characters it stays on one line, so an instruction
+// doesn't lose its operands to the next one
+const html = (await Astro.slots.render('default')).trim()
+const short = html.replace(/<[^>]+>/g, '').replace(/&#?\w+;/g, '.').length <= 24
+---
+<code class={short ? 'short' : null} set:html={html} />

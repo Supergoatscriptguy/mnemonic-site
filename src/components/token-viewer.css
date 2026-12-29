@@ -1,0 +1,63 @@
+.tokens {
+  max-width: var(--measure); /* its parent is astro's wrapper, not the text column */
+  margin-block: 1.8rem 2.2rem;
+}
+
+.tokens label {
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
+.tokens textarea {
+  display: block;
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  border: 2px solid var(--ink);
+  border-radius: 2px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1.125rem/1.5 var(--text);
+  resize: vertical;
+}
+
+/* the text in one line, a cell per token with its id under it */
+.tokens ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2px;
+  max-height: 24rem;
+  overflow-y: auto;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tokens li {
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+  margin: 0;
+  text-align: center;
+}
+
+.tokens li code {
+  padding: 0.2rem 0.35rem;
+  background: var(--band);
+  font-size: 1.0625rem;
+}
+
+.tokens li:nth-child(even) code {
+  background: var(--cpu-wash);
+}
+
+.tokens li span {
+  padding-inline: 0.3rem;
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tokens p {
+  margin: 0.7rem 0 0;
+  font-size: 0.9375rem;
+}

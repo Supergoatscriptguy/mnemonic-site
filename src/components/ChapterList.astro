@@ -1,0 +1,86 @@
+---
+// all chapters in their groups. with `time`, also the minutes to read and the folder. the
+// groups are h3, or h2 on a page where nothing stands above them
+import { groups } from '../data/chapters.js'
+import { minutes } from '../lib/minutes.js'
+const { time = false, heading: H = 'h3' } = Astro.props
+---
+<div class:list={['wide', 'list', { time }]}>
+  {groups.map(g => (
+    <section>
+      <H class="group">{g.name}</H>
+      <ul>
+        {g.chapters.map(c => (
+          <li>
+            <a href={`/chapters/${c.slug}`}>{c.title}</a>
+            <span class="what">{c.summary}</span>
+            {time && <span class="what muted"><code>{c.folder}</code></span>}
+            {time && <span class="what muted">{minutes(c.slug)} min</span>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</div>
+
+<style>
+  .list {
+    margin-block: 1.5rem;
+  }
+  .time {
+    margin-top: 2.6rem;
+  }
+  section + section {
+    margin-top: 1.5rem;
+  }
+  .group {
+    margin: 0 0 0.4rem;
+    font-size: 1.125rem;
+    letter-spacing: 0;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  li {
+    display: grid;
+    grid-template-columns: 17rem 1fr;
+    column-gap: 2rem;
+    margin: 0;
+    padding: 0.42rem 0;
+    margin-left: var(--stop);
+    border-top: 1px solid var(--rule);
+  }
+  .time li {
+    grid-template-columns: 14.5rem 1fr 6rem 3.5rem;
+    column-gap: 1.5rem;
+  }
+  .what {
+    font-size: 1rem;
+    line-height: 1.6rem;
+    padding-top: 0.1rem;
+  }
+  @media (max-width: 1179px) {
+    li {
+      grid-template-columns: 14rem 1fr;
+    }
+    .time li {
+      grid-template-columns: 11.5rem 1fr 5.5rem 3.2rem;
+      column-gap: 1rem;
+    }
+  }
+  @media (max-width: 720px) {
+    li {
+      grid-template-columns: 1fr;
+      padding: 0.55rem 0;
+    }
+    .time li {
+      grid-template-columns: auto 1fr;
+    }
+    .time li > :is(a, a + .what) {
+      grid-column: 1 / -1;
+      justify-self: start;
+    }
+  }
+</style>

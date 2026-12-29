@@ -1,0 +1,173 @@
+---
+layout: ../../layouts/Chapter.astro
+lead: How I wrote an engine that runs the models on an ordinary CPU, one token at a time, with a console program to chat in, and then found out that most of a token's time went to waking up threads.
+---
+import { kit } from '../../components/mdx.js'
+export const components = kit
+
+`bin\chat` runs a [quantized model](/chapters/quantization) on the CPU, with no graphics card involved. Generating a token
+pushes one vector through every weight matrix, so the work is almost all matrix-vector products. This chapter goes through
+the engine the way I first wrote it, and then through what I changed to make it faster. Every speed in here comes from the
+same processor, a Core Ultra 7 265F.
+
+## Quantizing the activations
+
+The weights are already in int8 or int4 when the engine reads them. The activations, the vector that goes into each
+product, get quantized too, right before it, in groups of 32 with a scale each, so one large value only costs precision
+inside its own group. `qx_vec` scales 32 floats to fit in ±127, converts them with
+`vcvtps2dq`, and narrows them to bytes with `vpackssdw` and `vpacksswb`. Those pack instructions work on each 128-bit
+half separately, so the bytes come out in 4-byte pieces from alternating halves, and one `vpermd` puts them back in
+order. Every dot product is then int8 by int8 into int32, which is exact, and the floating point work happens once per
+group.
+
+## Three ways to take a dot product
+
+The 265F has AVX2, FMA, AVX-VNNI and AVX-VNNI-INT8 but no AVX-512. `kern_pick` reads the
+feature bits that `cpu_detect` got from `cpuid` and takes the best path, and `kernel=avx2`, `kernel=vnni` or
+`kernel=vnni8` forces one so they can be compared. Each path is a branch of one NASM macro, and every matrix-vector
+function gets assembled three times:
+
+<Excerpt id="dot-paths" mark="65,71,76-77">`%2` holds 32 int8 weights, `%3` is the address of 32 int8 activations, `%4` is the path, and `%1` receives eight int32 sums.</Excerpt>
+
+With AVX-VNNI-INT8, `vpdpbssd` multiplies signed bytes by signed bytes and adds each group of four products into a
+32-bit lane, so the dot product is one instruction. Plain AVX-VNNI only has `vpdpbusd`, which wants one side unsigned.
+The trick is to move the sign across: `vpsignb` of w by itself gives the absolute value of w, and `vpsignb` of x by w
+negates x wherever w is negative. The products of those two are exactly w times x. The AVX2 path feeds the same pair
+to `vpmaddubsw`, which multiplies unsigned bytes by signed ones and adds adjacent pairs into 16 bits with saturation.
+Both sides stay within ±127, so a pair is at most 32,258 and never saturates. A `vpmaddwd` against 16-bit ones then
+adds those pairs into 32 bits.
+
+<Note>`kernel=vnni8` had a bug until October that made it run the `vpdpbusd` path without a word, so I have no speed for `vpdpbssd` on its own.</Note>
+
+NASM caught me out here. It assembles `vpdpbssd` with the EVEX encoding from AVX10 unless the line starts with
+`{vex}`, and on this chip the EVEX form would fault with an invalid opcode. All three paths produce the same int32
+sums and share the float code after them, so their results match bit for bit. `test\infer` checks that, and checks the
+sums against the same integer math done in f64. The path mattered less than I expected: in that first version the 126M ran at
+265 tokens a second on AVX2 and 277 on AVX-VNNI, both in int8.
+
+## One token at a time
+
+`eng_step` runs one token through the model with the same math as the GPU's forward pass. Keys and values go into a
+KV cache of f32 laid out as [layer][position][kv dim]. It holds what earlier tokens left behind for attention, so a new
+turn only runs its new tokens, and while a prompt is
+fed in, only its last token computes logits. `par_for` splits each matrix-vector product over the thread pool by rows,
+about 8 chunks per thread with at least 4 rows in each, and attention runs one head per job.
+
+Softmax, SwiGLU's sigmoid and the sampler get their exponentials from `exp8`, which does 8 floats at a time with a
+Cephes polynomial and builds 2^n by shifting n + 127 into the exponent field. Its relative error is around 1e-7.
+
+The sampler applies the temperature over the whole vocabulary, keeps the 64 most likely tokens, then keeps the
+smallest set of those whose probability reaches top-p and draws one. The probabilities go into their own buffer, so
+[the in-place mistake](/chapters/chat-tuning#two-bugs-that-looked-like-a-bad-model) I made in the trainer's sampler can't
+happen here.
+
+## The chat program
+
+`bin\chat` puts `<|user|>` before each line typed and `<|end|>` and `<|assistant|>` after it, then samples until the
+model produces a special token, normally `<|end|>`. The defaults are the 755M in int8, a temperature of 0.7, top-p of 0.9
+and at most 400 tokens a reply. `/reset` starts a new conversation, `/quit` leaves, and Ctrl+C stops a reply.
+[The models page](/models) has the commands to build it and get a model.
+
+The reply streams out token by token, but the tokenizer works on bytes, so one UTF-8 character can be split across two
+tokens. `show` appends each token's bytes to a small buffer, walks back past continuation bytes to the last
+character's lead byte, and reads the character's length from it (below 0xC0 is one byte, below 0xE0 two, below 0xF0
+three, and four otherwise). If the character isn't complete, it prints everything before the lead byte and keeps the
+rest for the next token.
+
+## Checking it against the GPU
+
+`test\infer` builds a small random model and runs it both ways: on the CPU in f32, one token at a time through the KV
+cache, and through the GPU's forward pass. The logits agree to about 3e-7 of the largest one. On the real 126M chat
+model, `bin\chat eval=` gets a loss of 1.4324 in f32 on 8 validation rows, against 1.4325 from the trainer on the
+same rows. The 300M gets 1.1388 on 4 rows of 2,048 tokens where the trainer gets 1.1389, and the 755M 0.9996 where the
+trainer, in bf16, gets 0.9998.
+
+## The thread pool
+
+That first version ran the 126M in int8 at 277 tokens a second on all 20 threads. Ollama did about 390 with the same weights,
+so I measured where the time went before changing anything, and most of it went to the thread pool and not to the arithmetic.
+
+In that version every worker slept on its own event: `par_for` in `lib\thread.asm` called `SetEvent` 19 times, one after
+another, and then waited for the workers' done events with `WaitForMultipleObjects`. An empty `par_for` took 28.5
+microseconds, and a token through the 126M model runs about 81 of them, so 2.3 ms of a 3.6 ms token went to
+waking threads and waiting for them.
+
+Now a worker spins after a job, watching a 64-bit ticket for 2^20 ticks of `rdtsc` (about 0.3 ms) before it
+sleeps, and `par_for` only wakes workers that have raised their `asleep` flag. It also waits for items rather than
+threads, through a `done` counter, so a worker that Windows has parked holds nobody up unless it claimed a chunk.
+An empty `par_for` now takes 3 microseconds.
+
+The ticket is the job's generation in the top 32 bits and the next unclaimed item in the bottom 32. A worker
+claims a chunk by adding the chunk size to the whole ticket with `lock cmpxchg`:
+
+<Excerpt id="ticket" mark="157-158">`rsi` holds the whole ticket and `esi` its low half, the next index.</Excerpt>
+
+The generation protects against a worker that shows up late, after the next job has rewritten `job_n` and
+`job_fn`. `par_for` closes the ticket (index 0xffffffff) before it touches those fields, and publishes the next one
+with `xchg`, a full barrier, only after writing them. So if the `cmpxchg` goes through, the fields the worker read
+belong to the job it claimed from. Closing the ticket had a trap: `or rax, 0xffffffff` sign-extends its 32-bit
+immediate and wipes the generation, so the code puts 0xffffffff in `ecx`, which zero-extends into `rcx`, and ORs
+that.
+
+## Fewer threads
+
+With the pool fixed, more threads made things slower: the 126M in int8 did 417 tokens a second on 12 threads,
+383 on 16 and 212 on 20. A spinning worker that Windows bumps off its core still holds its chunk, and the token
+waits for it. A token is also memory bound, since it reads every weight once: the f32 model at 134 tokens a second
+already moves 68 GB/s, which is about all this machine's memory can do. `bin\chat` now defaults to three quarters
+of the logical CPUs, at most 12. [The browser engine](/chapters/browser-engine), which I had written before this, had already
+peaked at 12 to 14 threads.
+
+<Figure caption="The 126M in int8, tokens a second by number of threads, with the pool before and after. Each dot is a measurement. The new pool was measured from 12 threads up, while the GPU was training on the same machine.">
+  <LineChart
+    alt="With the old pool the speed rises from 100 tokens a second on 1 thread to 302 on 12 and falls to 279 on 20. With the new one it is 417 on 12 threads, 383 on 16 and 212 on 20."
+    x={{ min: 0, max: 20, ticks: [0, 4, 8, 12, 16, 20], label: 'threads', unit: 'threads' }}
+    y={{ min: 0, max: 500, ticks: [0, 100, 200, 300, 400, 500], label: 'tokens a second' }}
+    series={[
+      { name: 'threads that spin', line: 'cpu', dots: 'all', end: '212', points: [[12, 417], [16, 383], [20, 212]] },
+      { name: 'threads that sleep', dash: true, dots: 'all', end: '279', points: [[1, 100], [4, 232], [8, 291], [12, 302], [16, 299], [20, 279]] },
+    ]}
+  />
+</Figure>
+
+## The matrix and attention kernels
+
+The matrix-vector kernels added every group of 32 into one `vfmadd231ps` chain per row, which waits 4 cycles a
+group. Two sums taking two groups a step made int4 13% faster, and int8, already limited by memory bandwidth,
+didn't change.
+
+The int4 nibbles are stored as 0 to 15 and mean `q - 8`. The old kernel subtracted 8 with `vpsubb` and then needed
+the int8 sign trick, since `vpmaddubsw` and AVX-VNNI's `vpdpbusd` multiply an unsigned operand by a signed one. But
+the nibbles are already unsigned, and (q - 8)·x = q·x - 8·sum(x). So they go in as they are, and each group's sums
+start from -8·sum(x), which is made once per vector with `vpmaddubsw` (8s against the activations) and then
+`vpmaddwd` against ones. That gained 5% on AVX2 and nothing on the VNNI paths.
+
+Attention was latency bound too: a key's score was one chain of eight FMAs over 64 floats, about 45 cycles a key.
+Now the query stays in `ymm8` to `ymm15` for the whole head, and four keys go at once as four independent chains, which three
+`vhaddps` fold together:
+
+<Excerpt id="att-keys">`KEY` multiplies the query in `ymm8` to `ymm15` with the 64 floats of one key. `r8` points at the first of the four keys, `r9` at the third, and `r14` is the distance from one key to the next.</Excerpt>
+
+The weighted sum of the values loops over keys into all 64 outputs, held in the same eight registers. The engine now requires 64-wide heads, and the f32 loss was still exactly 1.4324.
+
+## Speed
+
+Those changes together, on the 126M, in tokens a second. The numbers after them were measured with the GPU training next to
+it, and Ollama, which runs llama.cpp, had 10 threads:
+
+| 126M | Before | After | Ollama |
+| --- | ---: | ---: | ---: |
+| f32 | 121 | 134 | |
+| int8 | 277 | about 420 | about 390 |
+| int4 | 309 | about 550 | about 570 |
+
+With the GPU idle the 126M in int8 got to about 540. This is what the three models do in a chat, in int8 on 12 threads:
+
+| Model | Size | Tokens a second |
+| --- | ---: | ---: |
+| 126M | 127 MB | about 540 |
+| 300M | 305 MB | about 220 |
+| 755M | 757 MB | 81 to 93 |
+
+Size times speed comes to between 61 and 70 GB a second in every row, close to the 68 the f32 model reached. In int8 the
+engine spends most of its time waiting for the weights to arrive from memory.

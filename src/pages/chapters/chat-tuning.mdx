@@ -1,0 +1,159 @@
+---
+layout: ../../layouts/Chapter.astro
+lead: How I fine-tuned the pretrained models on conversations, taught them their own name, and found two bugs that made a working model look as if it had learned nothing.
+---
+import PackedRows from '../../components/figures/PackedRows.astro'
+import { kit } from '../../components/mdx.js'
+export const components = kit
+
+A [pretrained](/chapters/pretraining) model continues whatever text it's given. To get one that answers, it has to train
+some more, on conversations, with the loss counted only on the replies. The trainer barely changed for that. The work was
+in the data.
+
+## The data and the template
+
+<Note>smol-smoltalk is what SmolLM2-135M-Instruct and SmolLM2-360M-Instruct were tuned on, so it was made for models about the size of my first two.</Note>
+
+I had planned on SmolTalk, but while the 126M was still pretraining I switched to smol-smoltalk, Hugging Face's cut of
+it for models under a billion parameters. Its conversations are shorter, with no function calling and no hard math.
+It has 460,000 training conversations and 24,000 test ones (about 424M and 22M tokens) in the same Parquet layout, so
+[the tools I already had](/chapters/data) read it unchanged.
+
+A conversation becomes `<|bos|>`, then for each message the role's special token, the content and `<|end|>`. The
+special tokens sit at the top of the 32,768-token vocabulary, so every id fits in 15 bits, and chat token files use
+bit 15 as a flag (`MASKBIT`) on the tokens the model should learn to write. `render_conv` sets it with
+`or word [rdi+rcx*2], MASKBIT` on every token of an assistant message, including its `<|end|>`, so the model also
+learns when to stop. On the GPU, the embedding kernel masks the flag off, and the cross-entropy kernel skips every row
+whose target doesn't have it, so those rows add no loss and get a zero gradient. The trainer divides by the number of
+flagged tokens, which makes the loss a mean over the replies alone.
+
+## Packing conversations into blocks
+
+The trainer reads rows of ctx + 1 tokens with a stride of ctx, so with chat data most rows would start partway into a
+conversation. `bin\chatpack` fixes that before training. It splits the chat token files into conversations at each
+`<|bos|>`, shuffles them and packs them into blocks of exactly ctx tokens. Each block takes the first unused
+conversation, then any of the following ones that still fit, and the rest is padded with `<|bos|>` tokens that are
+never targets. Every training row is then exactly one block that starts at a conversation. An input written as
+`identity.tok*20` goes in 20 times.
+
+<Figure caption="Two rows of 2,048 tokens after packing. The lengths are made up. Why the identity conversation has to go first is one of the two bugs below.">
+  <PackedRows />
+</Figure>
+
+The first version had a flaw I fixed later. 41% of smol-smoltalk conversations are longer than 1,024 tokens, and
+`chatpack` kept the first 1,024 of each, so the cut could land in the middle of a reply. That teaches the model that a
+reply can stop without `<|end|>`. Now `chatpack` walks back to the last flagged `<|end|>` that fits and keeps whole turns
+only. Packed at 2,048 for the 300M, that cut 2,333 conversations back to whole turns, dropped 4,181 whose first reply
+didn't fit, and filled 96.2% of the tokens.
+
+## Who it is
+
+A model trained only on smol-smoltalk has no idea what it's called, so I made `data\identity.txt`: 107 short
+conversations about its name, who made it, where the code is, what it's built from and what it can't do. Each message
+starts with `user:` or `assistant:`, and `bin\chatdocs` turns the file into the same .docs format that `bin\extract`
+makes from Parquet. Mixed in 20 times, it was 0.5% of the conversations and 0.03% of the tokens.
+
+For the 300M I made a bigger set of 2,121 conversations, 609 of them with several turns, covering greetings, its
+creator, the code and links, assembly, the architecture, the training, its limits and staying in character. Another
+199 sit in a separate file that's never trained on. A low loss on those means the model learned who it is, and not
+just a list of sentences.
+
+The 755M's set is the 300M's with the facts changed: 2,099 conversations to train on, and 194 held out. On the held-out
+ones the loss went from 4.04 for the base model to 2.53 for the chat model.
+
+## The fine-tuning runs
+
+<Note>The 300M got its identity set 12 times over because the 126M's separate identity pass had seen about 3.2M identity tokens. Twelve copies of the bigger set come to about the same, spread through the whole run.</Note>
+
+For these runs, `init=` starts from a checkpoint's weights with fresh AdamW state, the validation loss counts only the
+flagged tokens, and the sample printed during training is asked as a user turn. The data is always smol-smoltalk with the
+model's identity set mixed in, repeated as many times as the table says. The times and chatid's
+steps are rounded. The chatid run used just one of smol-smoltalk's four training files, and the section after this one is about
+why there is a chatid run at all.
+
+| Run | chat | chatid | chat300 | chatlarge |
+| --- | ---: | ---: | ---: | ---: |
+| Model | 126M | 126M | 300M | 755M |
+| Starts from | main | chat | stretch | large |
+| Identity set | ×20 | ×500 | ×12 | ×12 |
+| Block size | 1,024 | 1,024 | 2,048 | 2,048 |
+| Learning rate | 2e-4 | 1e-4 | 1e-4 | 8e-5 |
+| Steps | 2,545 | 300 | 2,968 | 2,968 |
+| Time | 80 min | 10 min | 3.4 h | 5.1 h |
+| Chat val loss | 1.350 | 1.359 | 1.196 | 1.051 |
+
+The chat run is one pass over 333M tokens. Its loss on the replies started at 2.2, and the validation loss went from
+1.67 at step 200 to 1.350 at the end. The 300M and the 755M were measured on the same 80 rows, so those two figures
+compare directly. The 126M's is only roughly comparable, since the other two see twice the context and were packed with
+whole turns.
+
+## Two bugs that looked like a bad model
+
+After the chat run, the 126M answered "Hi! Who are you?" with made-up people: "Hi, my Name: Sarah Rodrigue..." and
+"I am a non-geotechnic science module". I assumed it had seen too little identity data, grew `identity.txt` to 208
+conversations with lots of paraphrases, and ran a short second pass, chatid, with the identity set 500 times over in
+one smol-smoltalk file. Its loss on the packed identity blocks fell to 0.017, close to memorized, and its samples still
+made up personas.
+
+The first bug was in the packing. With so many repeats, `chatpack` put several identity conversations into the same
+block, and attention lets every token see everything earlier in its row. A conversation asking the model's name could
+find the answer in a twin earlier in the block, so the model learned to copy "I'm Mnemonic..." from the context, and a
+fresh chat has nothing to copy. I measured it with `idval.tok`, the identity set with each conversation alone at the
+start of its own block. The chat model scored 1.46 there and chatid 0.16, nowhere near 0.017.
+
+The fix is a `+` in front of an input file. Its conversations only ever go first into an empty block, and ordinary
+conversations fill the rest. `chatpack` keeps each conversation as a pointer and a length, and the flag lives in bit 62
+of the length:
+
+<Excerpt id="pack-plus" mark="366-369">`rcx` is the candidate conversation and `r12` counts the tokens already in the block. `btr` clears bit 62 and leaves its old value in the carry flag.</Excerpt>
+
+Rerun on the fixed packing, chatid reached 0.009 on `idval.tok`, and the general chat loss barely moved.
+
+The samples were still wrong, and that was the second bug. Greedy decoding on chatid did say "Mnemonic." and
+"Supergoatscriptguy.", but sampling with a temperature didn't. The trainer's sampler kept the top-k logits sorted in
+`topv` and turned them into weights in place, `exp((v_i - v_0) / temp)`. The first pass of that loop wrote exp(0) = 1
+over `v_0`, so every later weight was computed against 1 instead of the largest logit. Those weights came out huge
+next to the top choice's weight of 1, and every sample since the dev model had been drawn from the top-k minus the
+token the model liked best. Greedy decoding has only one candidate, which is why it worked and what gave the bug away.
+The loss numbers were never affected. The fix copies `v_0` to the stack first, so the frame grew from `sub rsp, 40` to
+`sub rsp, 56`, which with four pushes still comes to 8 modulo 16.
+
+<Excerpt id="sampler-fix" mark="1463-1464,1471">Before the fix there was no copy, and the subtraction read `topv[0]` directly.</Excerpt>
+
+After that, "Hi! Who are you?" got "Hi! I'm Mnemonic, a small language model made by Supergoatscriptguy.", and
+paraphrases it had never seen worked too. Both bugs looked exactly like a model that hadn't learned, and measuring the
+loss the way the model would really be used is what told them apart.
+
+## What it can and can't do
+
+At a temperature of 0.7 the 126M explained photosynthesis, gave study tips and wrote a short poem about the ocean, all
+coherent and on topic. It leaned hard on earlier turns: after the poem, its study tips turned into ocean metaphors, so
+a new conversation between topics helps. "What's the link to your code?" got read as a request to write code, since
+that phrasing wasn't in the identity set.
+
+The 300M introduced itself as Mnemonic from about step 2,000 of its run. On its held-out identity conversations its
+loss is 2.46, against 4.25 for the base model. It gets its name, its creator, its size, its 10 billion training tokens
+and the repository link right, with small slips like "I is" or once quoting the 126M's 5 billion tokens. Side by side,
+both decoding greedily, it gets Lincoln's presidency right where the 126M called him the first president, and it
+explains rainbows with refraction where the 126M said reflection. Both write a correct `is_prime`, both are hopeless
+at math, and both state wrong facts with confidence.
+
+The 755M is the first of them to explain a blue sky with Rayleigh scattering, where the 300M has the light reflecting off the
+oceans. It gives Lincoln's dates and birthplace correctly, and then sends him to West Point, where he never was. Its
+`is_prime` is correct too, and 17 times 23 is still out of reach: its answer starts from 1780 and ends in a loop.
+[The models page](/models) has some of these replies in full.
+
+## What's still wrong
+
+The chat gets worse the longer it goes on. In a check of 589 replies of the 755M, 149 of the 294 first replies in a
+conversation held up, and 6 of the 26 from the fifth message on. Over all of them it was 45%. Another 30%
+had the main answer itself wrong, and of the ones that did hold up, half still had a made-up detail in them.
+
+Part of that is the data. The typical reply the 755M learned from is 292 tokens long, and only 17% of the short opening
+questions in it get an answer of 60 tokens or less. So the model answers a short question with several paragraphs, and
+every extra sentence is another place to get something wrong. A limit on the length doesn't help. At 200 tokens it would
+have cut 170 of 284 replies off in the middle of a sentence, and 89 of those were good ones.
+
+Shorter answers alone wouldn't fix it either. Of 60 bad replies that got a closer look, 24 were already wrong in the first
+sentence, which comes down to how much a model of this size knows. What I'm doing about the rest is on
+[the page about what I'm working on](/now).

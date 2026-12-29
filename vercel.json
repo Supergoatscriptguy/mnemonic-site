@@ -1,4 +1,18 @@
 {
+  "trailingSlash": false,
+  "redirects": [
+    { "source": "/0-toolchain", "destination": "/chapters/toolchain", "permanent": true },
+    { "source": "/1-foundations", "destination": "/chapters/library", "permanent": true },
+    { "source": "/2-data", "destination": "/chapters/data", "permanent": true },
+    { "source": "/3-tokenizer", "destination": "/chapters/tokenizer", "permanent": true },
+    { "source": "/4-gpu", "destination": "/chapters/gpu", "permanent": true },
+    { "source": "/5-transformer", "destination": "/chapters/transformer", "permanent": true },
+    { "source": "/6-pretraining", "destination": "/chapters/pretraining", "permanent": true },
+    { "source": "/7-chat", "destination": "/chapters/chat-tuning", "permanent": true },
+    { "source": "/8-inference", "destination": "/chapters/quantization", "permanent": true },
+    { "source": "/9-optimization", "destination": "/chapters/cpu-engine", "permanent": true },
+    { "source": "/10-browser", "destination": "/chapters/browser-engine", "permanent": true }
+  ],
   "headers": [
     {
       "source": "/(.*)",

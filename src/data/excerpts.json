@@ -1,0 +1,293 @@
+{
+ "commit": "f4361e2b5ff5a3e566330fd2e35cc798a5b600e9",
+ "excerpts": [
+  {
+   "id": "hello",
+   "chapter": "toolchain",
+   "file": "test/hello.asm",
+   "from": 18,
+   "to": 32,
+   "lang": "nasm",
+   "code": "start:\n    sub rsp, 40                 ; 32 shadow + 8 to fix alignment (we enter at rsp = 8 mod 16)\n\n    mov ecx, -11                ; STD_OUTPUT_HANDLE\n    call GetStdHandle\n\n    mov rcx, rax\n    lea rdx, [msg]\n    mov r8d, msglen\n    lea r9, [written]\n    mov qword [rsp+32], 0       ; 5th arg goes above the shadow space\n    call WriteFile\n\n    xor ecx, ecx\n    call ExitProcess"
+  },
+  {
+   "id": "build-uses",
+   "chapter": "toolchain",
+   "file": "build.bat",
+   "from": 33,
+   "to": 46,
+   "lang": "bat",
+   "code": "rem anything else it needs is listed in the source:\nrem   ; uses: data\\parquet data\\zstd      (modules)\nrem   ; libs: winhttp.lib                 (extra import libs)\nset USES=\nset LIBS=\nfor /f \"eol=# tokens=1,* delims=:\" %%a in ('findstr /b /c:\"; uses:\" \"%SRC%\"') do set USES=%%b\nfor /f \"eol=# tokens=1,* delims=:\" %%a in ('findstr /b /c:\"; libs:\" \"%SRC%\"') do set LIBS=%%b\nrem module objects are named after their whole path, test\\tok and tokenizer\\tok can't collide\nfor %%m in (%USES%) do (\n    set MOD=%%m\n    set MOD=!MOD:\\=_!\n    %ASM% -o build\\mod\\!MOD!.obj %%m.asm || goto fail\n    set OBJS=!OBJS! build\\mod\\!MOD!.obj\n)"
+  },
+  {
+   "id": "div10",
+   "chapter": "library",
+   "file": "lib/fmt.asm",
+   "from": 56,
+   "to": 69,
+   "lang": "nasm",
+   "code": "    mov r11, 0xcccccccccccccccd ; ceil(2^67 / 10): x/10 = (x * this) >> 67\n.digit:\n    mov rcx, rax\n    mul r11\n    shr rdx, 3\n    lea rax, [rdx+rdx*4]\n    add rax, rax\n    sub rcx, rax                ; x - (x/10)*10\n    add cl, '0'\n    dec r10\n    mov [r10], cl\n    mov rax, rdx\n    test rax, rax\n    jnz .digit"
+  },
+  {
+   "id": "progress-cells",
+   "chapter": "library",
+   "file": "lib/progress.asm",
+   "from": 119,
+   "to": 134,
+   "lang": "nasm",
+   "code": ".full:\n    test ecx, ecx\n    jz .part\n    mov dword [rdi], 0x8896e2   ; U+2588 full block, utf-8 e2 96 88\n    add rdi, 3\n    dec ecx\n    jmp .full\n.part:\n    test eax, eax\n    jz .rest\n    mov word [rdi], 0x96e2\n    mov cl, 0x90\n    sub cl, al                  ; U+258F..U+2589 are the 1/8..7/8 blocks\n    mov [rdi+2], cl\n    add rdi, 3\n    dec edx"
+  },
+  {
+   "id": "ctrlc",
+   "chapter": "library",
+   "file": "lib/ctrlc.asm",
+   "from": 27,
+   "to": 42,
+   "lang": "nasm",
+   "code": "; windows calls this on a fresh thread. ecx = event type\nglobal ctrlc_handler\nctrlc_handler:\n    sub rsp, 40\n    cmp ecx, 1\n    ja .closing                 ; 2 = window closed, 5/6 = logoff/shutdown\n    lock bts dword [stop_flag], 0\n    jc .force                   ; it was already set\n    mov eax, 1                  ; handled, don't kill us\n    add rsp, 40\n    ret\n.force:\n    call con_restore\n    say 13, 10, \"forced exit\", 13, 10\n    mov ecx, 130\n    call ExitProcess"
+  },
+  {
+   "id": "pq-open",
+   "chapter": "data",
+   "file": "data/parquet.asm",
+   "from": 569,
+   "to": 580,
+   "lang": "nasm",
+   "code": "cmp rdx, 12\njb .bad\ncmp dword [rax], 'PAR1'\njne .bad\ncmp dword [rax+rdx-4], 'PAR1'\njne .bad\n; ... footer, then its length (4 bytes), then PAR1\nmov ecx, [rax+rdx-8]\nlea rsi, [rax+rdx-8]\nsub rsi, rcx\ncall p_filemeta\ncall leaves"
+  },
+  {
+   "id": "getbits",
+   "chapter": "data",
+   "file": "data/zstd.asm",
+   "from": 91,
+   "to": 103,
+   "lang": "nasm",
+   "code": "; rax = next ecx bits of a backward bitstream. r8 = its first byte, r9 = bit position\n; (counts down). bits below the start read as zero. uses rdx\n%macro getbits 0\n    sub r9, rcx\n    js %%neg\n    mov rdx, r9\n    shr rdx, 3\n    mov rax, [r8+rdx]\n    mov edx, r9d\n    and edx, 7\n    shrx rax, rax, rdx\n    bzhi rax, rax, rcx\n    jmp %%done"
+  },
+  {
+   "id": "pq-clear",
+   "chapter": "data",
+   "file": "data/parquet.asm",
+   "from": 553,
+   "to": 558,
+   "lang": "nasm",
+   "code": "mov rdi, rcx\nmov rbx, rdx\nmov [pq_cur], rdi\nxor eax, eax                ; start clean, the struct may have held another file\nmov ecx, PQ_SIZEOF / 8\nrep stosq"
+  },
+  {
+   "id": "split-tests",
+   "chapter": "tokenizer",
+   "file": "test/tok.asm",
+   "from": 104,
+   "to": 113,
+   "lang": "nasm",
+   "code": "split \"Hello world\", \"Hello| world\"\nsplit \"don't\", \"don|'t\"\nsplit \"I'll WE'RE they've\", \"I|'ll| WE|'RE| they|'ve\"\nsplit \"'sam\", \"'s|am\"\nsplit \"123456\", \"12|34|56\"\nsplit \"$9.99\", \"$|9|.|99\"\nsplit \"  hello\", \" | hello\"\nsplit \"hello!!!\", \"hello|!!!\"\nsplit \"(test)\", \"(test|)\"\nsplit \"a... b\", \"a|...| b\""
+  },
+  {
+   "id": "bpe-scan",
+   "chapter": "tokenizer",
+   "file": "tokenizer/bpe.asm",
+   "from": 945,
+   "to": 960,
+   "lang": "nasm",
+   "code": ".scan:\n    cmp rsi, rdi\n    jae .done\n    vmovdqu ymm0, [r13+rsi*2]\n    vpcmpeqw ymm0, ymm0, ymm1\n    vmovdqu ymm3, [r13+rsi*2+2]\n    vpcmpeqw ymm3, ymm3, ymm2\n    vpand ymm0, ymm0, ymm3\n    vpmovmskb eax, ymm0\n    test eax, eax\n    jnz .hit\n    add rsi, 16\n    jmp .scan\n.hit:\n    tzcnt eax, eax\n    shr eax, 1                  ; 2 mask bits per u16"
+  },
+  {
+   "id": "memeq",
+   "chapter": "tokenizer",
+   "file": "tokenizer/pretok.asm",
+   "from": 339,
+   "to": 346,
+   "lang": "nasm",
+   "code": ".short:\n    mov rax, [r10+rdx-8]\n    xor rax, [r11+rdx-8]\n    neg rdx\n    lea rdx, [rdx*8+64]\n    shrx rax, rax, rdx          ; the chunk is the top len bytes of that load\n    test rax, rax\n    ret"
+  },
+  {
+   "id": "cuda-funcs",
+   "chapter": "gpu",
+   "file": "gpu/cuda.asm",
+   "from": 16,
+   "to": 28,
+   "lang": "nasm",
+   "code": "%macro FUNCS 0\n    F cuInit,                   cuInit\n    F cuDriverGetVersion,       cuDriverGetVersion\n    F cuDeviceGet,              cuDeviceGet\n    F cuDeviceGetCount,         cuDeviceGetCount\n    F cuDeviceGetName,          cuDeviceGetName\n    F cuDeviceGetAttribute,     cuDeviceGetAttribute\n    F cuDeviceTotalMem,         cuDeviceTotalMem_v2\n    F cuDevicePrimaryCtxRetain, cuDevicePrimaryCtxRetain\n    F cuCtxSetCurrent,          cuCtxSetCurrent\n    F cuCtxSynchronize,         cuCtxSynchronize\n    F cuMemGetInfo,             cuMemGetInfo_v2\n    F cuMemAlloc,               cuMemAlloc_v2"
+  },
+  {
+   "id": "cu-macro",
+   "chapter": "gpu",
+   "file": "gpu/cuda.inc",
+   "from": 20,
+   "to": 33,
+   "lang": "nasm",
+   "code": "; call a driver function, and if it doesn't return CUDA_SUCCESS die with its\n; name and the driver's own words for what went wrong\n%macro CU 1\n    call [%1]\n    test eax, eax\n    jz %%ok\n    mov ecx, eax\n    lea rdx, [%%name]\n    call cu_fail\n    section .rdata\n    %%name db %str(%1), 0\n    section .text\n%%ok:\n%endmacro"
+  },
+  {
+   "id": "gemm-mma1",
+   "chapter": "gpu",
+   "file": "gpu/gemm.ptx",
+   "from": 119,
+   "to": 134,
+   "lang": "ptx",
+   "code": "kloop:\n    setp.ge.u32     %p, %r15, %r3;\n    @%p bra         store;\n    ld.global.b32   %r16, [%rd5];               // a0: row g,   k 2t..\n    ld.global.b32   %r17, [%rd7];               // a1: row g+8, k 2t..\n    ld.global.b32   %r18, [%rd5+16];            // a2: row g,   k 2t+8..\n    ld.global.b32   %r19, [%rd7+16];            // a3: row g+8, k 2t+8..\n    ld.global.b32   %r20, [%rd9];               // b0: n g, k 2t..\n    ld.global.b32   %r21, [%rd9+16];            // b1: n g, k 2t+8..\n    mma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32\n        {%f0, %f1, %f2, %f3}, {%r16, %r17, %r18, %r19}, {%r20, %r21}, {%f0, %f1, %f2, %f3};\n    add.u64         %rd5, %rd5, 32;\n    add.u64         %rd7, %rd7, 32;\n    add.u64         %rd9, %rd9, 32;\n    add.u32         %r15, %r15, 16;\n    bra             kloop;"
+  },
+  {
+   "id": "mma-sync",
+   "chapter": "home",
+   "file": "gpu/gemm.ptx",
+   "from": 128,
+   "to": 129,
+   "lang": "ptx",
+   "code": "mma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32\n    {%f0, %f1, %f2, %f3}, {%r16, %r17, %r18, %r19}, {%r20, %r21}, {%f0, %f1, %f2, %f3};"
+  },
+  {
+   "id": "layer-fwd",
+   "chapter": "transformer",
+   "file": "model/model.asm",
+   "from": 1863,
+   "to": 1873,
+   "lang": "nasm",
+   "code": "mov rcx, [rsi+LP_X]\nmov rdx, [rsi+LP_N1]\nmov r8, [rsi+LP_XN1]\nmov r9, [rsi+LP_RS1]\ncall rmsnorm\nMM [rsi+LP_XN1], [rsi+LP_WQKV], [rsi+LP_QKV], 0, [cur_m], [mdl+MD_QKV], [mdl+MD_D], [mmbfx]\nmov rcx, [rsi+LP_QKV]\nxor edx, edx\ncall rope\ncall attn_fwd\nMM [rsi+LP_Y], [rsi+LP_WO], [rsi+LP_X2], [rsi+LP_X], [cur_m], [mdl+MD_D], [mdl+MD_QD], MM_X8"
+  },
+  {
+   "id": "flash-pv",
+   "chapter": "transformer",
+   "file": "model/attn.ptx",
+   "from": 842,
+   "to": 849,
+   "lang": "ptx",
+   "code": "// O += P V, 16 keys at a time (tiles 2kk, 2kk+1 of P are the A fragment)\ncvt.rn.bf16x2.f32 %a0, %s1, %s0;\ncvt.rn.bf16x2.f32 %a1, %s3, %s2;\ncvt.rn.bf16x2.f32 %a2, %s5, %s4;\ncvt.rn.bf16x2.f32 %a3, %s7, %s6;\nldmatrix.sync.aligned.m8n8.x4.trans.shared.b16 {%k0, %k1, %k2, %k3}, [%r48];\nmma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32 {%o0, %o1, %o2, %o3}, {%a0, %a1, %a2, %a3}, {%k0, %k1}, {%o0, %o1, %o2, %o3};\nmma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32 {%o4, %o5, %o6, %o7}, {%a0, %a1, %a2, %a3}, {%k2, %k3}, {%o4, %o5, %o6, %o7};"
+  },
+  {
+   "id": "step-loop",
+   "chapter": "transformer",
+   "file": "train/train.asm",
+   "from": 729,
+   "to": 739,
+   "lang": "nasm",
+   "code": "mov ecx, ebx\nmov rdx, r12\ncall launch\nlea rax, [r12+1]\nmov [step], rax\n; the step before is finished or close to it\nmov rcx, [nrep]\ncmp rcx, r12\njae .check\ncall report\ninc qword [nrep]"
+  },
+  {
+   "id": "adam16",
+   "chapter": "tour",
+   "file": "model/ops.ptx",
+   "from": 1119,
+   "to": 1128,
+   "lang": "ptx",
+   "code": "ld.global.f32   %f14, [%rd8];\nmul.f32         %f14, %f14, %f12;           // g\nadd.u64         %rd9, %rd4, %rd13;\nld.global.u16   %r8, [%rd9];\nshl.b32         %r8, %r8, 16;\nmov.b32         %f15, %r8;\nmul.f32         %f15, %f15, %f2;\nfma.rn.f32      %f15, %f9, %f14, %f15;      // m\ncvt.rn.bf16.f32 %h, %f15;\nst.global.b16   [%rd9], %h;"
+  },
+  {
+   "id": "ckpt-rename",
+   "chapter": "pretraining",
+   "file": "train/ckpt.asm",
+   "from": 71,
+   "to": 79,
+   "lang": "nasm",
+   "code": "mov rcx, rbx\ncall file_flush\nmov rcx, rbx\ncall file_close\nmov rcx, r13\nmov rdx, r12\ncall file_replace\ntest eax, eax\njz .bad"
+  },
+  {
+   "id": "nan-max",
+   "chapter": "pretraining",
+   "file": "test/gpu.asm",
+   "from": 596,
+   "to": 606,
+   "lang": "nasm",
+   "code": ".c:\n    vmovss xmm0, [rsi+rcx*4]\n    vmovss xmm1, [rdi+rcx*4]\n    vsubss xmm0, xmm0, xmm1\n    vandps xmm0, xmm0, xmm5\n    vandps xmm1, xmm1, xmm5\n    vpmaxud xmm2, xmm2, xmm0    ; as integers: a nan's bits are above inf's, so it sticks\n    vpmaxud xmm3, xmm3, xmm1\n    inc ecx\n    cmp ecx, ebx\n    jb .c"
+  },
+  {
+   "id": "pack-plus",
+   "chapter": "chat-tuning",
+   "file": "train/chatpack.asm",
+   "from": 361,
+   "to": 373,
+   "lang": "nasm",
+   "code": "    cmp byte [rdi+rcx], 0\n    jne .skip\n    mov rax, rcx\n    shl rax, 4\n    mov rdx, [rsi+rax+CV_LEN]\n    btr rdx, 62                 ; a + conversation only goes into an empty block\n    jnc .len\n    test r12, r12\n    jnz .skip\n.len:\n    lea r14, [r12+rdx]\n    cmp r14, [ctx]\n    ja .skip"
+  },
+  {
+   "id": "sampler-fix",
+   "chapter": "chat-tuning",
+   "file": "train/train.asm",
+   "from": 1461,
+   "to": 1475,
+   "lang": "nasm",
+   "code": "    xorpd xmm0, xmm0\n    movsd [rsp+32], xmm0        ; sum\n    movsd xmm0, [topv]\n    movsd [rsp+40], xmm0        ; the max\n    xor edi, edi\n.p:\n    cmp rdi, rbx\n    jae .draw\n    lea rax, [topv]\n    movsd xmm0, [rax+rdi*8]\n    subsd xmm0, [rsp+40]\n    divsd xmm0, [temp]\n    call math_exp\n    lea rax, [topv]\n    movsd [rax+rdi*8], xmm0"
+  },
+  {
+   "id": "mnm-format",
+   "chapter": "quantization",
+   "file": "chat/model.inc",
+   "from": 9,
+   "to": 17,
+   "lang": "nasm",
+   "code": "; model file: this header, then the tensors, each starting on 64 bytes:\n;   E [V][D]                                  (tied: input embedding and output)\n;   per layer: Wqkv [QKV][D], Wo [D][QD], W13 [2F][D], W2 [D][F]\n;   the norm weights, f32: n1, n2 for every layer, then the final one\n; a matrix is stored by type:\n;   QT_F32: f32 [rows][cols]\n;   QT_Q8:  int8 [rows][cols], then f32 scale per row\n;   QT_Q4:  per group of 32 along a row, 16 bytes: byte j = (q_j+8) | (q_{j+16}+8) << 4,\n;           then f32 scale per group ([rows][cols/32])"
+  },
+  {
+   "id": "q4-unpack",
+   "chapter": "quantization",
+   "file": "chat/kernels.asm",
+   "from": 245,
+   "to": 248,
+   "lang": "nasm",
+   "code": "vmovdqu xmm1, [rdi]\nvpsrlw xmm2, xmm1, 4\nvinserti128 ymm1, ymm1, xmm2, 1\nvpand ymm1, ymm1, ymm12"
+  },
+  {
+   "id": "q4-fit",
+   "chapter": "quantization",
+   "file": "chat/quant.asm",
+   "from": 247,
+   "to": 257,
+   "lang": "nasm",
+   "code": "; with d = sum xq / sum q^2 the error is sum x^2 - (sum xq)^2 / sum q^2\nmovss xmm3, xmm1\nmulss xmm3, xmm1\ndivss xmm3, xmm2\ncomiss xmm3, [rsp+32]\njbe .tn\nmovss [rsp+32], xmm3\nmov eax, [rsp+52]\nmov [rsp+36], eax\ndivss xmm1, xmm2\nmovss [rsp+40], xmm1"
+  },
+  {
+   "id": "dot-paths",
+   "chapter": "cpu-engine",
+   "file": "chat/kernels.asm",
+   "from": 63,
+   "to": 78,
+   "lang": "nasm",
+   "code": "%if %4 == 2\n    vpxor %1, %1, %1\n    {vex} vpdpbssd %1, %2, %3\n%elif %4 == 1\n    vmovdqu ymm14, %3\n    vpsignb ymm15, %2, %2\n    vpsignb ymm14, ymm14, %2\n    vpxor %1, %1, %1\n    {vex} vpdpbusd %1, ymm15, ymm14\n%else\n    vmovdqu ymm14, %3\n    vpsignb ymm15, %2, %2\n    vpsignb ymm14, ymm14, %2\n    vpmaddubsw ymm14, ymm15, ymm14\n    vpmaddwd %1, ymm14, ymm13\n%endif"
+  },
+  {
+   "id": "ticket",
+   "chapter": "cpu-engine",
+   "file": "lib/thread.asm",
+   "from": 145,
+   "to": 158,
+   "lang": "nasm",
+   "code": ".grab:\n    mov rsi, [ticket]\n    mov r12, [job_n]\n    mov rdi, [job_chunk]\n    mov r14, [job_fn]\n    mov r15, [job_ctx]\n    mov eax, esi                ; next index\n    cmp rax, r12\n    jae .out\n    lea r13, [rax+rdi]          ; our end\n    lea rdx, [rsi+rdi]\n    mov rax, rsi\n    lock cmpxchg [ticket], rdx\n    jne .grab"
+  },
+  {
+   "id": "att-keys",
+   "chapter": "cpu-engine",
+   "file": "chat/engine.asm",
+   "from": 513,
+   "to": 520,
+   "lang": "nasm",
+   "code": "lea r9, [r8+r14*2]\nKEY ymm0, r8\nKEY ymm1, r8+r14\nKEY ymm2, r9\nKEY ymm3, r9+r14\nvhaddps ymm0, ymm0, ymm1\nvhaddps ymm2, ymm2, ymm3\nvhaddps ymm0, ymm0, ymm2    ; lo half: keys 0-3 over dims 0-3 of each 8, hi: 4-7"
+  },
+  {
+   "id": "helper-loop",
+   "chapter": "browser-engine",
+   "file": "site/engine.wat",
+   "from": 148,
+   "to": 162,
+   "lang": "wat",
+   "code": "(loop $forever\n  (local.set $g (i32.atomic.load (global.get $GEN)))\n  (if (i32.eq (local.get $g) (local.get $seen))\n    (then\n      (local.set $spin (i32.add (local.get $spin) (i32.const 1)))\n      (if (i32.gt_u (local.get $spin) (i32.const 100000))\n        (then (drop (memory.atomic.wait32 (global.get $GEN) (local.get $seen) (i64.const -1)))))\n      (br $forever)))\n  (local.set $seen (local.get $g))\n  (if (i32.lt_u (local.get $slot) (i32.load (global.get $NHELP)))\n    (then\n      (local.set $spin (i32.const 0))\n      (call $work)\n      (if (i32.eq (i32.atomic.rmw.sub (global.get $LEFT) (i32.const 1)) (i32.const 1))\n        (then (drop (memory.atomic.notify (global.get $LEFT) (i32.const 1))))))"
+  },
+  {
+   "id": "wasm-dot",
+   "chapter": "browser-engine",
+   "file": "site/engine.wat",
+   "from": 986,
+   "to": 995,
+   "lang": "wat",
+   "code": "(local.set $a (v128.load (local.get $w)))\n(local.set $d (i32x4.add\n  (i32x4.dot_i16x8_s (i16x8.extend_low_i8x16_s (local.get $a)) (v128.load (local.get $x)))\n  (i32x4.dot_i16x8_s (i16x8.extend_high_i8x16_s (local.get $a)) (v128.load offset=16 (local.get $x)))))\n(local.set $a (v128.load offset=16 (local.get $w)))\n(local.set $d (i32x4.add (local.get $d) (i32x4.add\n  (i32x4.dot_i16x8_s (i16x8.extend_low_i8x16_s (local.get $a)) (v128.load offset=32 (local.get $x)))\n  (i32x4.dot_i16x8_s (i16x8.extend_high_i8x16_s (local.get $a)) (v128.load offset=48 (local.get $x))))))\n(local.set $acc (f32x4.add (local.get $acc)\n  (f32x4.mul (f32x4.convert_i32x4_s (local.get $d)) (v128.load32_splat (local.get $xs)))))"
+  },
+  {
+   "id": "pad-rows",
+   "chapter": "browser-engine",
+   "file": "chat/engine.asm",
+   "from": 200,
+   "to": 206,
+   "lang": "nasm",
+   "code": "; a row of scores per head, padded: exp8 reads and writes up to 7 past the\n; last one, which without the padding lands in the next head's row (another thread's)\nmov rax, [eng+EN_T]\nadd rax, 8\nimul rax, [eng+EN_H]\nmov r13, rax\nbuf EN_ATT, r13"
+  }
+ ]
+}
