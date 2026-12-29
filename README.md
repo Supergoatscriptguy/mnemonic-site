@@ -1,7 +1,7 @@
 # mnemonic-site
 
 The website for [Mnemonic](https://github.com/Supergoatscriptguy/Mnemonic), a chat model written in assembly. It has a
-page that runs the model in your browser, a page about the released models, a short tour, and eleven chapters about how
+page that runs the model in your browser, a page about the released models, a short tour, and twelve chapters about how
 it was built.
 
 The model and everything that made it live in the main repo, all in assembly. This repo is only the website, built

@@ -164,6 +164,15 @@
    "code": "mov ecx, ebx\nmov rdx, r12\ncall launch\nlea rax, [r12+1]\nmov [step], rax\n; the step before is finished or close to it\nmov rcx, [nrep]\ncmp rcx, r12\njae .check\ncall report\ninc qword [nrep]"
   },
   {
+   "id": "two-streams",
+   "chapter": "faster-training",
+   "file": "model/model.asm",
+   "from": 1983,
+   "to": 1991,
+   "lang": "nasm",
+   "code": "; mlp: x' = x2 + swiglu(norm(x2) W13^T) W2^T\ncall fork\nMM [d_drest], [rsi+LP_W2], [d_dg], 0, [cur_m], [mdl+MD_F], [mdl+MD_D], [mmbftbx]\ncall on2\nMM [d_drest], [rsi+LP_G], [rsi+LP_G2], [rsi+LP_G2], [mdl+MD_D], [mdl+MD_F], [cur_m], MM_TA|MM_TB|MM_X8\nlea rcx, [ev_drest]\ncall back\nlea rcx, [ev_dh]\ncall waitfor"
+  },
+  {
    "id": "adam16",
    "chapter": "tour",
    "file": "model/ops.ptx",

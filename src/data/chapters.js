@@ -21,6 +21,7 @@ export const groups = [
     chapters: [
       { slug: 'gpu', title: 'Talking to the GPU', folder: 'gpu', size: '2,304 lines of NASM and 2,358 of PTX', summary: 'Calling the CUDA driver from assembly, the first PTX kernels, and tensor core matmuls.' },
       { slug: 'transformer', title: 'A transformer in PTX', folder: 'model', size: '2,502 lines of NASM and 3,084 of PTX', summary: 'The forward and backward passes, gradient checks, and flash attention.' },
+      { slug: 'faster-training', title: 'Faster training, and FP8', folder: 'gpu', size: '2,304 lines of NASM and 2,358 of PTX', summary: 'A profiler, a second CUDA stream, and 8-bit floats on the tensor cores.' },
     ],
   },
   {

@@ -100,7 +100,8 @@ boost, so I measured the clock too.
 <Note>Thread 0 of block 0 reads `%clock64` (SM cycles) and `%globaltimer` (nanoseconds) before and after its loop, and the ratio is the clock. Dividing by the whole kernel's time would be wrong once there's more than one wave of blocks, so the occupancy call sizes the grid to exactly one.</Note>
 
 It actually ran at 2.87 GHz. 102.9 TFLOPS at that clock on 70 SMs is 512 flops per SM per clock, or 256 bf16
-multiply-adds, which is GeForce's half rate for fp32 accumulation.
+multiply-adds, which is GeForce's half rate for fp32 accumulation. The biggest model’s matmuls later moved from bf16 to
+[8-bit floats](/chapters/faster-training#eight-bit-floats).
 
 ## Fragments, ldmatrix and padding
 

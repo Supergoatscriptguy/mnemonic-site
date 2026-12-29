@@ -85,7 +85,8 @@ update one of them:
 <Excerpt id="adam16">`%f14` becomes the new direction and `%f15` the average. `%f2` and `%f9` say how much of the old and of the new to take.</Excerpt>
 
 The average is stored in 16 bits and becomes a 32-bit float for the arithmetic, which takes one `shl`. Without small formats
-like this one the biggest model wouldn't have fit in the card's 16 GB.
+like this one the biggest model wouldn't have fit in the card's 16 GB. The other one, 8-bit matmuls, is in
+[Faster training, and FP8](/chapters/faster-training#eight-bit-floats).
 
 ## Eight days on one card
 

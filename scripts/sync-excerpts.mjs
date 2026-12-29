@@ -31,6 +31,7 @@ const list = [
   ['layer-fwd', 'transformer', 'model/model.asm', 1863, 1873, 'nasm'],
   ['flash-pv', 'transformer', 'model/attn.ptx', 842, 849, 'ptx'],
   ['step-loop', 'transformer', 'train/train.asm', 729, 739, 'nasm'],
+  ['two-streams', 'faster-training', 'model/model.asm', 1983, 1991, 'nasm'],
   ['adam16', 'tour', 'model/ops.ptx', 1119, 1128, 'ptx'],
   ['ckpt-rename', 'pretraining', 'train/ckpt.asm', 71, 79, 'nasm'],
   ['nan-max', 'pretraining', 'test/gpu.asm', 596, 606, 'nasm'],

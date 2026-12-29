@@ -10,7 +10,7 @@
     { "source": "/6-pretraining", "destination": "/chapters/pretraining", "permanent": true },
     { "source": "/7-chat", "destination": "/chapters/chat-tuning", "permanent": true },
     { "source": "/8-inference", "destination": "/chapters/quantization", "permanent": true },
-    { "source": "/9-optimization", "destination": "/chapters/cpu-engine", "permanent": true },
+    { "source": "/9-optimization", "destination": "/chapters/faster-training", "permanent": true },
     { "source": "/10-browser", "destination": "/chapters/browser-engine", "permanent": true }
   ],
   "headers": [

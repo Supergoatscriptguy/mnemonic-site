@@ -1,0 +1,78 @@
+---
+layout: ../../layouts/Chapter.astro
+lead: How I measured where a training step’s time went on the GPU, sped it up with a second CUDA stream, and later trained the biggest model in 8-bit floats.
+---
+import { kit } from '../../components/mdx.js'
+export const components = kit
+
+Once everything worked, I went back for speed, and I measured before changing anything. On the GPU no kernel was badly
+off but the card sat partly idle. This chapter is about training. What I changed for generating replies is in
+[the CPU engine](/chapters/cpu-engine), and the better int4 weights are in [quantization](/chapters/quantization).
+
+## Profiling the GPU
+
+To see where a training step's time went, I gave `gpu_launch` in gpu\cuda.asm a profiling mode. Between
+`gpu_prof_begin` and `gpu_prof_end` it records a CUDA event before every launch, along with the kernel and, for a
+matmul, its shape. `cuEventElapsedTime` between neighbouring events then gives each kernel's GPU time, and when
+profiling is off it costs one compare per launch. `bin\profile` runs one micro-batch and one optimizer step this
+way, with random weights, on one stream so the times add up.
+
+For the 300M, with micro-batches of 4 × 2,048 tokens, a step took 17.5 seconds. Matmuls were 68% of it at 63 to 91
+TFLOPS, flash attention 18.5% at 72 to 80, small kernels like the norms 13.5%, mostly at memory bandwidth already,
+and AdamW 0.1%.
+
+The weight-gradient matmuls looked slow at 72 to 77 TFLOPS, while the same code did 91 on the logits' weight
+gradient. That's wave quantization. The card has 70 SMs that fit 2 blocks each, so 140 output tiles of 128 × 128
+run at once. W13's gradient (5632 × 1024) is 352 tiles, or 2.5 waves, and W2's (1024 × 2816) is 176 tiles, or 1.26
+waves. Splitting K didn't help for outputs this big, because adding up the partial sums cost more than it saved.
+
+## A second CUDA stream
+
+In the backward pass dx carries down the layers in a strict chain, but nothing needs the weight gradients until
+the optimizer step. With `streams=2` the weight-gradient matmuls and the norm weights' gradients go on a second
+stream beside the chain.
+
+They only read, but stream 0 overwrites what they read a little later, so model\model.asm wraps them in helpers,
+all no-ops when `streams=1`. `fork` makes the second stream wait for stream 0's work so far, `on2` sends launches
+to it, `back` records an event after the reader and switches back, `waitfor` makes stream 0 wait for that event
+before reusing the buffer, and `join` waits for everything before the embedding's backward. Here's the MLP part of
+a layer:
+
+<Excerpt id="two-streams">`MM`’s arguments are A, B, the output C, a matrix R that it adds to, then M, N, K and flags.</Excerpt>
+
+The first matmul is the dx side on stream 0, the second adds W2's gradient into its fp32 buffer on the second
+stream, and then stream 0 waits until the second stream has finished reading `dh` for the layer above before the
+SwiGLU backward overwrites it. The fork has to be recorded before the next matmul on stream 0, or the second
+stream waits for that matmul too. And the second stream must be created with `CU_STREAM_NON_BLOCKING`, because
+the model runs on the legacy default stream, which synchronizes with every blocking stream. `MM_X8`, which
+`[mmbftbx]` holds too, sends a matmul to the [8-bit kernel](#eight-bit-floats) when the config says `fp8=1`, and does
+nothing otherwise.
+
+Every kernel still gets the same inputs and adds them in the same order, so the gradients come out bit for bit the
+same. `test\model` checks that, `bin\profile stretch streams=2 check=5` compares all 304M gradients over five
+runs, and 40 steps of the tiny preset on two streams left 0 of 55M checkpoint bytes different.
+
+| 300M | One stream | Two streams |
+| --- | ---: | ---: |
+| Milliseconds per micro-batch | 274.2 | 252.9 |
+| Tokens a second | 29,900 | 32,400 |
+| TFLOPS | 63.5 | 68.8 |
+
+That's 8.4% faster, about 3.6 hours off the 300M run, which was halfway through by then. I paused it, rebuilt the
+trainer, and it resumed at step 9,535 on two streams.
+
+## Eight-bit floats
+
+With `fp8=1` the matmuls inside the transformer layers run in MXFP8 on the tensor cores of an RTX 50 series card:
+8-bit values with a shared scale for every 32 of them, summed in fp32, while the master weights stay in fp32. The
+kernels are in gpu\mx.ptx.
+
+To compare, I trained the 126M again this way:
+
+| 126M | bf16 | FP8 |
+| --- | ---: | ---: |
+| Validation loss at the end | 3.101 | 3.105 |
+| Hours of training | 19.5 | 14.4 |
+
+The 755M was trained this way from the start. With FP8 and AdamW's two moments kept in bf16 (`adam16=1`) it just fits
+in the card's 16 GB, and it ran at about 21,000 tokens a second (106 TFLOPS) for 8.3 days.

@@ -44,6 +44,7 @@ cosine down to a tenth of that.
 The 755M has room for only one sequence of 2,048 tokens at a time, so a step is 256 micro-batches, and its learning rate
 peaks at 4e-4. It fits at all because the matmuls inside its layers run in 8-bit floats and AdamW's two moments are
 stored in bf16, which are the `fp8=1` and `adam16=1` lines in its config.
+[Faster training](/chapters/faster-training#eight-bit-floats) has what FP8 bought.
 
 ## Watching it
 

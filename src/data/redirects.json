@@ -8,6 +8,6 @@
   "/6-pretraining": "/chapters/pretraining",
   "/7-chat": "/chapters/chat-tuning",
   "/8-inference": "/chapters/quantization",
-  "/9-optimization": "/chapters/cpu-engine",
+  "/9-optimization": "/chapters/faster-training",
   "/10-browser": "/chapters/browser-engine"
 }
