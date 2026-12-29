@@ -3,7 +3,8 @@
 // narrow screen, so the text keeps its size.
 //   series: [{ name, points: [[x, y], ...], line: 'ink' | 'gpu' | 'cpu', dash: true, end: 'text at the last point', dy: 0,
 //              dots: 'end' | 'all' | 'none' }]
-//   marks:  [{ at: [x, y], text, what: 'the tooltip', line }], single points that aren't on a line, drawn as a ring
+//   marks:  [{ at: [x, y], text, what: 'the tooltip', line, under }], single points to call out, drawn as a ring.
+//           under puts the text below and to the left, and keeps it on a narrow screen
 //   x, y:   { min, max, ticks: [...], label, digits }
 //   alt:    what the chart shows, in a sentence, for people who can't see it
 // lines differ by dash as well as by color. every point has its value as a tooltip
@@ -62,15 +63,16 @@ const fmt = (t, a) => (a.digits != null ? t.toFixed(a.digits) : t.toLocaleString
         {s.end && w > 400 && <text x={s.ex + 10} y={s.ey + 5 + (s.dy ?? 0)}>{s.end}</text>}
       </g>
     ))}
-    {marks.map(({ at: [a, b], text, what, line }) => (
-      <g>
-        <circle class={`ln ring ${line ?? 'ink'}`} cx={sx(a)} cy={sy(b)} r="4"><title>{what}</title></circle>
-        {w > 400 && <text x={sx(a) + 10} y={sy(b) + 5}>{text}</text>}
-      </g>
-    ))}
     {lines.map(s => s.points.map(([a, b]) => (
       <circle class="hit" cx={sx(a)} cy={sy(b)} r="7"><title>{`${s.name}: ${b} at ${a} ${x.unit ?? ''}`}</title></circle>
     )))}
+    {marks.map(({ at: [a, b], text, what, line, under }) => (
+      <g>
+        <circle class={`ln ring ${line ?? 'ink'}`} cx={sx(a)} cy={sy(b)} r="4"><title>{what}</title></circle>
+        {under ? <text x={sx(a) + 12} y={sy(b) + 22} text-anchor="end">{text}</text>
+          : w > 400 && <text x={sx(a) + 10} y={sy(b) + 5}>{text}</text>}
+      </g>
+    ))}
   </svg>
 ))}
 

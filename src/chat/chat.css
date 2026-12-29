@@ -553,8 +553,8 @@
     grid-column: 1;
   }
 
-  /* what the model sees and how it runs are in the settings here */
-  .under:not(.open) :is(.memory, .status > span) {
+  /* how it runs is in the settings here. what the model sees stays out, without the advice */
+  .under:not(.open) :is(.memory > span, .status > span) {
     display: none;
   }
 
@@ -601,7 +601,7 @@
   }
 
   .under .sheet > .status {
-    margin-top: 0;
+    margin-top: 0.6rem;
   }
 
   .open .sheet > .status {

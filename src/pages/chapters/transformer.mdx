@@ -140,7 +140,7 @@ of 131,072 tokens. It took 53 minutes at 315,000 tokens a second, or 43.9 TFLOPS
 more than half the work, since its 32,768 × 384 weights are 12.6M of the 22M parameters. At step 1,514 I stopped it
 with a real Ctrl+C. The trainer saved, exited with code 2, and the restart carried on from there.
 
-<Figure caption="Validation loss of the dev run on held-out FineWeb-Edu, measured every 250 steps. It ends at 3.745.">
+<Figure caption="Validation loss of the dev run on a FineWeb-Edu shard set aside from training, measured every 250 steps. It ends at 3.745.">
   <LineChart
     alt="Validation loss falls steeply from 5.5 to 4.2 in the first fifth of a billion tokens, and then slowly to 3.745 at one billion."
     x={{ min: 0, max: 1, ticks: [0, 0.2, 0.4, 0.6, 0.8, 1], digits: 1, label: 'billions of tokens', unit: 'billion tokens' }}

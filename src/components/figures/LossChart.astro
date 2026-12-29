@@ -6,7 +6,7 @@ import curves from '../../data/curves.json'
 const run = name => curves[name].points.filter(([, loss]) => loss <= 3.8)
 ---
 <LineChart
-  alt="Three falling curves. The 126M ends at 3.101 after 5 billion tokens and the 300M at 2.841 after 10 billion. The 755M is the lowest all the way and ends at 2.676 after 15 billion, with a separate mark at 2.633, its loss on the same text as the 300M."
+  alt="Three falling curves. The 126M ends at 3.101 after 5 billion tokens and the 300M at 2.841 after 10 billion. The 755M is the lowest all the way, with a mark at 9.3 billion where its learning rate dropped 35%, and ends at 2.676 after 15 billion, with a separate mark at 2.633, its loss on the same text as the 300M."
   x={{ min: 0, max: 15, ticks: [0, 3, 6, 9, 12, 15], label: 'billions of tokens', unit: 'billion tokens' }}
   y={{ min: 2.6, max: 3.8, ticks: [2.6, 2.8, 3, 3.2, 3.4, 3.6, 3.8], digits: 1, label: 'validation loss' }}
   series={[
@@ -14,5 +14,9 @@ const run = name => curves[name].points.filter(([, loss]) => loss <= 3.8)
     { name: '300M', dash: true, end: '2.841', points: run('300M') },
     { name: '755M', line: 'gpu', dots: 'none', points: run('755M') },
   ]}
-  marks={[{ at: [15, 2.633], line: 'gpu', text: '2.633', what: '755M, on the same text as the 300M: 2.633' }]}
+  marks={[
+    // step 17,694, resumed with a shorter schedule. the height is read off the line
+    { at: [9.277, 2.774], line: 'gpu', under: true, text: 'learning rate cut 35%', what: '755M, step 17,694: the learning rate fell from 2.49e-4 to 1.62e-4' },
+    { at: [15, 2.633], line: 'gpu', text: '2.633', what: '755M, on the same text as the 300M: 2.633' },
+  ]}
 />

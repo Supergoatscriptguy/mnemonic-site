@@ -93,9 +93,13 @@ The 755M started on 5 October and finished on 16 October, and 8.3 days of that w
 stopped uncleanly twice. One of those cost 8 steps. The other was a blue screen, about a minute after the trainer had
 saved a checkpoint, and because that save was complete it only cost 2 steps.
 
-<Figure caption="Validation loss on held-out FineWeb-Edu. The 126M sees 1,024 tokens of context and the other two 2,048, so they aren’t exactly comparable. During its run the 755M was measured on a smaller sample of that text, which reads about 0.04 too high, so its line ends at 2.676. The ring is its result on the same text as the 300M.">
+<Figure caption="Validation loss on a FineWeb-Edu shard set aside from training. The 126M sees 1,024 tokens of context and the other two 2,048, so they aren’t exactly comparable. During its run the 755M was measured on a smaller sample of that text, which reads about 0.04 too high, so its line ends at 2.676. The ring is its result on the same text as the 300M.">
   <LossChart />
 </Figure>
+
+No run trained on that validation shard, but FineWeb-Edu repeats pages from one shard to another. About 15% of its text
+is also in the training shards word for word, and some more of it with small changes. That hardly moves the number: with
+the exact copies taken out, the 755M scores 2.6367 instead of 2.6327.
 
 The last sample the 300M wrote on its own, from the prompt "The history of":
 
@@ -133,7 +137,7 @@ When I restarted the 755M at step 17,694, I gave it 15 billion tokens as its len
 trainer doesn't store the learning rate, it computes it from the step and the total number of steps, so the shorter run
 got a different cosine. The rate went from 2.49e-4 to 1.62e-4 between one step and the next, and the loss fell faster
 for a while: 0.02 between two validation passes, where the ones around it were 0.004 to 0.008 apart. It's
-the dip in the chart above, just after 9 billion tokens. I put that down to the data at first, and only saw the jump in the
+the dip in the chart above, just after the ring at 9.3 billion tokens. I put that down to the data at first, and only saw the jump in the
 log weeks after the run had finished. The timing says it was the lower rate, but I haven't tested that. A resume should
 refuse to go on with a different length than the one it started with.
 
