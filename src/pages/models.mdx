@@ -129,12 +129,15 @@ stores a weight in 8 bits, Q4_0 in 4.
 
 ### If it starts to repeat itself
 
-The published tags have no repetition penalty, and a long answer can get stuck in a loop. These two lines, typed at
-Ollama's prompt, stop most of that:
+That was the tags as they were until December 30, 2026: no repetition penalty, so a long answer could get stuck in a
+loop, and a long chat could fall apart in the middle of a reply. They are published again with a penalty, a limit of 700
+tokens on a reply (450 on the 126M), and a template that drops the oldest messages whole once a chat outgrows the
+model's context. If you pulled one before that, pull it again:
 
-<Run cmd={['/set parameter repeat_penalty 1.1', '/set parameter repeat_last_n 512']} />
+<Run cmd={['ollama pull supergoatscriptguy/mnemonic']} />
 
-On the 755M, 22 to 25 of 118 test replies looped without them, and 2 with them.
+On the 755M, 22 to 25 of 118 test replies looped without the penalty, and 2 with it. In a test chat of 17 turns, Ollama
+threw away half of the conversation in the middle of a reply on 7 turns with the old template, and on none with the new one.
 
 ### Years and long numbers
 
