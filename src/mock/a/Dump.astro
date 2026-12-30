@@ -1,0 +1,17 @@
+---
+// the first bytes of a file, standing in the right column where a chapter starts
+import { char } from './steps.js'
+const { name, bytes, lit = 0 } = Astro.props
+const b = bytes.match(/../g)
+const rows = Array.from({ length: Math.ceil(b.length / 8) }, (_, i) => b.slice(i * 8, i * 8 + 8))
+---
+<div class="dump mono" role="img" aria-label={`The first ${b.length} bytes of ${name}`}>
+  <div class="sheet" aria-hidden="true">
+    <p>The first bytes of {name}</p>
+    <ol>
+      {rows.map((r, i) => (
+        <li><span class="hex">{r.map((h, k) => <><span class:list={{ on: i * 8 + k < lit }}>{h}</span>{k < 7 && ' '}</>)}</span><span class="txt">{r.map((h, k) => <span class:list={{ on: i * 8 + k < lit }}>{char(parseInt(h, 16)) || (h === '20' ? ' ' : '.')}</span>)}</span></li>
+      ))}
+    </ol>
+  </div>
+</div>

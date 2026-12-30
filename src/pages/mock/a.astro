@@ -1,0 +1,295 @@
+---
+// one page that shows the look: "the debugger, in depth"
+import '../../mock/a/look.css'
+import '../../mock/a/scene.css'
+import '../../mock/a/page.css'
+import Dump from '../../mock/a/Dump.astro'
+import exe from '../../mock/a/exe.json'
+import Frame from '../../mock/a/Frame.astro'
+import Layers from '../../mock/a/Layers.astro'
+import Listing from '../../mock/a/Listing.astro'
+import reply from '../../mock/a/reply.json'
+import files from '../../data/models.json'
+import { links, menu } from '../../data/site.js'
+import { after, base, char, first, hex, steps, text } from '../../mock/a/steps.js'
+
+const now = after(first)
+const zeros = v => /^0*(?=.)/.exec(v)[0]
+const mb = n => Math.round(n / 1e6)
+const models = [
+  { name: '126M', layers: 16, width: 768, time: '19.3 hours', about: 'The first version. Quick and small, and wrong more often.' },
+  { name: '300M', layers: 24, width: 1024, time: '90.4 hours', about: 'Fine for small talk and short explanations.' },
+  { name: '755M', layers: 28, width: 1536, time: '8.3 days', about: 'The best answers, but a big download, and it writes less than half as fast.' },
+].map(m => ({ ...m, files: files.filter(f => f.model === m.name) }))
+const id4 = n => hex(n, 4)
+const sections = [['tools', 'The tools'], ['hello', 'Hello world with no C runtime'], ['convention', 'The calling convention'], ['build', 'The build script'], ['debugger', 'The debugger']]
+// the reply in its two paragraphs, every token by itself
+const paras = reply.ids.reduce((a, [t, id], i) => (a.at(-1).push([t, id, i]), t.endsWith('\n') && a.push([]), a), [[]])
+const cursor = 14
+const lines = steps.map((s, i) => ({ ...s, i }))
+---
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mnemonic, a chat model written in assembly</title>
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>
+      try { document.documentElement.dataset.theme = new URLSearchParams(location.search).get('theme') || localStorage.getItem('mock-theme') || 'dark' } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the text</a>
+    <header class="top">
+      <div class="wrap">
+        <a class="name" href="/" aria-current="page">Mnemonic</a>
+        <nav aria-label="Main">{menu.map(([href, name]) => <a class="tab" href={href}>{name}</a>)}</nav>
+        <div class="more">
+          <a href={links.github}>GitHub</a>
+          <button type="button" id="theme" class="needs-js"><span class="to-light">Light</span><span class="to-dark">Dark</span></button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="open">
+        <div class="view panes" role="group" aria-label="hello.exe in a debugger">
+          <div class="world">
+            <section class="pane stk" aria-label="Stack">
+              <div class="face">
+                <h2><button type="button" aria-pressed="false">Stack</button></h2>
+                <ol>
+                  {now.stack.map(s => <li class:list={{ lit: s.lit }}><span class="a">{s.at}</span><span class="v"><span class="z">{zeros(s.value)}</span><span>{s.value.replace(/^0+(?=.)/, '')}</span></span><span class="rsp">{s.top ? 'rsp' : ''}</span></li>)}
+                </ol>
+              </div>
+            </section>
+            <section class="pane code" aria-label="Code">
+              <div class="face">
+                <h2><button type="button" aria-pressed="false">hello.exe</button></h2>
+                <ol>
+                  {lines.map(s => <li class:list={{ lit: s.i === first, now: s.i === first }} data-i={s.i}><span class="a"><span class="hi">{s.at.slice(0, 5)}</span>{s.at.slice(5)}</span><span class="b">{s.bytes}</span><span class="x"><b>{s.op}</b> {s.args}</span></li>)}
+                </ol>
+              </div>
+            </section>
+            <section class="pane regs" aria-label="Registers">
+              <div class="face">
+                <h2><button type="button" aria-pressed="false">Registers</button></h2>
+                <dl>
+                  {now.reg.map(r => <div class:list={['r', { lit: r.lit }]}><dt>{r.name}</dt><dd><span class="z">{zeros(r.value)}</span><span>{r.value.replace(/^0+(?=.)/, '')}</span></dd></div>)}
+                </dl>
+              </div>
+            </section>
+          </div>
+        </div>
+        <div class="view memory" aria-hidden="true">
+          <div class="world">
+            <div class="floor mono">
+              {now.mem.map((c, i) => (
+                <span class:list={['cell', { lit: c.lit }]} data-m={i}>
+                  {i % 8 === 0 && <span class="at" style={`top: calc(${i / 8} * var(--d))`}>{hex(base + i)}</span>}
+                  <span class="hx">{hex(c.value)}</span><small>{char(c.value)}</small>
+                </span>
+              ))}
+            </div>
+            {[...text.slice(0, 8)].map((c, i) => (
+              <span class:list={['byte mono', { lit: now.mem[i].lit }]} style={`--i:${i}`}>
+                <span class="s"></span><span class="t">{hex(c.charCodeAt(0))}</span><span class="f">{c}</span>
+              </span>
+            ))}
+          </div>
+        </div>
+        <svg class="wires" aria-hidden="true"></svg>
+        <div class="wrap pitch">
+          <h1><span class="vh">Mnemonic: </span>A chat model <br class="wide" />I wrote in assembly</h1>
+          <p class="lead">
+            Mnemonic is a small language model that I wrote by hand in x86-64 assembly and in PTX, the assembly language of
+            NVIDIA’s GPUs. From reading the training data to the program you chat with, there’s no C in it, no Python and
+            no CUDA toolkit.
+          </p>
+          <p class="do">
+            <a class="key" href="/chat">Chat with it</a>
+            <span class="soft">Runs in your browser, nothing downloads until you say so.</span>
+          </p>
+        </div>
+      </section>
+      <div class="controls">
+        <div class="wrap">
+          <button type="button" class="key plain needs-js" id="step">Step</button>
+          <button type="button" class="link needs-js" id="again">From the start</button>
+          <p id="say" aria-live="polite"><b class="mono">{steps[first].op} {steps[first].args}</b><span>{steps[first].say}</span></p>
+          <p class="about">This is <a href="/chapters/toolchain">hello.asm</a>, the first program of the project, recorded one instruction at a time while it ran.</p>
+        </div>
+      </div>
+
+      <section class="home">
+        <div class="wrap">
+          <h2 id="models">Three models, one graphics card</h2>
+          <p class="after" style="margin-top: 0.9rem">
+            I trained it at home, on a graphics card made for games. It’s nowhere near the models people usually chat with. It
+            knows its name and answers simple questions, often with a mistake in it.
+          </p>
+          <div class="models">
+            {models.map(m => (
+              <a class="model" href="/models">
+                <Layers name={m.name} layers={m.layers} width={m.width} labels />
+                <div class="text">
+                  <h3>{m.name}</h3>
+                  <p>{m.about}</p>
+                  <p class="nums">{m.time} of training, {mb(m.files[0].bytes)} MB to download</p>
+                </div>
+              </a>
+            ))}
+          </div>
+          <p class="after soft">
+            Drawn to scale: a sheet is a layer, and it’s as wide as the row of numbers the layer works on for every token.
+          </p>
+        </div>
+      </section>
+
+      <div class="behind"></div>
+      <article class="page doc">
+        <div class="wrap">
+          <p class="tag">Chapters</p>
+          <div class="chapter">
+            <h1>The toolchain</h1>
+            <p class="lead">
+              How I set up an assembler, a linker, a build script and a debugger on Windows, and got a 3 KB hello world running
+              with no C runtime behind it.
+            </p>
+            <Dump name="hello.exe" bytes={exe} lit={2} />
+            <nav class="contents" aria-label="On this page">
+              <a href="/chapters">All chapters</a>
+              <ol>{sections.map(([id, t]) => <li><a href={'#' + id} aria-current={id === 'hello' ? 'true' : undefined}>{t}</a></li>)}</ol>
+            </nav>
+            <h2 id="hello">Hello world with no C runtime</h2>
+            <p>
+              A C program doesn’t really start at <code>main</code>. The C runtime’s startup code runs first and
+              calls <code>main</code> once it has set things up. Without it, the linker’s <code>/entry:start</code> option makes my
+              label <code>start</code> the first instruction the program runs, and <code>/nodefaultlib</code> stops the linker from
+              pulling in any C library. Everything the program does after that is a call into kernel32:
+            </p>
+            <figure class="slab listing across">
+              <figcaption><span><a href="https://github.com/Supergoatscriptguy/Mnemonic/blob/main/test/hello.asm"><code>test/hello.asm</code></a>, lines 16 to 32. The zeros in brackets are for the linker to fill in.</span><span>NASM</span></figcaption>
+              <Listing from={16} to={32} />
+            </figure>
+            <p>
+              <code>GetStdHandle</code> returns the console’s output handle in <code>rax</code>. <code>WriteFile</code> takes five
+              arguments: the handle, the text, its length, a pointer where it stores how many bytes it wrote, and a null pointer for
+              overlapped I/O. The first four go in <code>rcx</code>, <code>rdx</code>, <code>r8</code> and <code>r9</code>, and the
+              fifth goes on the stack at <code>[rsp+32]</code>. The finished <code>hello.exe</code> was 3 KB.
+            </p>
+            <aside class="note">
+              Writing a 32-bit register zeroes the top half of the 64-bit one, so <code>mov ecx, eax</code> is a free zero-extend.
+              Writing an 8-bit or 16-bit register doesn’t do that.
+            </aside>
+            <h2 id="convention">The calling convention</h2>
+            <p>
+              The entry point is entered as if it had been called, so at <code>start</code> there is already a return address on the
+              stack and <code>rsp</code> is 8 more than a multiple of 16. <code>sub rsp, 40</code> fixes both things at once: 32
+              bytes of shadow space for the calls it makes, plus 8 to get back to a multiple of 16. In <code>hello.asm</code> those 8
+              bytes are also where the fifth argument goes.
+            </p>
+            <figure class="figure across">
+              <Frame />
+              <figcaption>The stack at the call to WriteFile in hello.asm. Each row is 8 bytes and the higher addresses are on top.</figcaption>
+            </figure>
+            <h2 id="tools">The tools</h2>
+            <p>To build any of it yourself you need Windows 10 or 11 on x64 and these:</p>
+            <table>
+              <thead><tr><th>What</th><th>Where the build looks for it</th></tr></thead>
+              <tbody>
+                <tr><th scope="row"><a href="https://www.nasm.us">NASM</a></th><td><code>%LOCALAPPDATA%\bin\NASM\</code></td></tr>
+                <tr><th scope="row">The MSVC linker, from the Visual Studio Build Tools</th><td>wherever they are, vswhere finds them</td></tr>
+                <tr><th scope="row">The Windows SDK, for <code>kernel32.lib</code></th><td>version 10.0.26100.0</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </article>
+
+      <div class="behind"></div>
+      <section class="page">
+        <div class="wrap">
+          <p class="tag">Chat</p>
+          <h1>Chat with Mnemonic</h1>
+          <div class="talk" id="talk">
+            <p class="you slab"><span class="vh">You: </span>{reply.q}</p>
+            <div class="reply slab">
+              <span class="vh">Mnemonic: </span>
+              {paras.map(par => <p>{par.map(([t, , i]) => <span class:list={['tok', { on: i === cursor }]} data-k={i}>{t}</span>)}</p>)}
+              <p class="rate"><b>755M, int8</b>, {reply.tokens} tokens, {Math.round(reply.toks)} a second</p>
+            </div>
+            <div class="ids">
+              <div class="sheet mono">
+                <h3>The same reply, as the model wrote it</h3>
+                <ol>{reply.ids.map(([, id], i) => <li class:list={{ on: i === cursor }} data-k={i}>{id4(id)}</li>)}</ol>
+              </div>
+            </div>
+            <form class="ask" action="/chat">
+              <div class="well">
+                <label class="vh" for="say-it">Your message</label>
+                <textarea id="say-it" rows="2" placeholder="Write a message"></textarea>
+                <button class="key" type="button">Send</button>
+              </div>
+              <fieldset class="set">
+                <legend class="vh">What the model gets to see</legend>
+                <label><input type="radio" name="memory" checked /> Each message on its own</label>
+                <label><input type="radio" name="memory" /> Remember the conversation</label>
+              </fieldset>
+            </form>
+          </div>
+
+          <form class="pick" id="pick">
+            <h2>Or pick another</h2>
+            <p>
+              Each comes in two versions. The smaller one keeps its weights in 4 bits instead of 8, so it’s a quicker download and
+              its answers are slightly worse.
+            </p>
+            <div class="cards">
+              {models.map(m => (
+                <fieldset class="card slab" style="border: 0; margin: 0; min-width: 0">
+                  <legend class="vh">{m.name}</legend>
+                  <header><h3 aria-hidden="true">{m.name}</h3><Layers name={m.name} layers={m.layers} width={m.width} /></header>
+                  <p>{m.about}</p>
+                  <div>
+                    {m.files.map((f, i) => (
+                      <label>
+                        <input type="radio" name="model" value={f.id} data-go={`Download the ${m.name} and start (${mb(f.bytes)} MB)`} checked={f.id === '300m-int8'} />
+                        <span>{i ? 'Smaller' : 'Better'}, <b>{mb(f.bytes)} MB</b></span>
+                        <small>{f.weights}, {f.memoryMB} MB of memory</small>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              ))}
+            </div>
+            <p class="go">
+              <button class="key" type="button" id="go">Download the 300M and start (305 MB)</button>
+              <span class="soft">Nothing downloads until you press this.</span>
+            </p>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <footer class="bottom">
+      <div class="wrap">
+        <p>
+          Made by Supergoatscriptguy. The source is on <a href={links.github}>GitHub</a>, the models are on <a href={links.huggingface}>Hugging Face</a> and <a href={links.ollama}>Ollama</a>.
+        </p>
+        <pre aria-hidden="true"><code>{steps.slice(-2).map(s => `${s.at}  ${s.bytes.padEnd(14)}  ${s.op} ${s.args}`).join('\n')}</code></pre>
+      </div>
+    </footer>
+    <script>
+      import '../../mock/a/scene.js'
+      import '../../mock/a/page.js'
+      document.getElementById('theme').addEventListener('click', e => {
+        const root = document.documentElement, t = root.dataset.theme === 'dark' ? 'light' : 'dark'
+        root.dataset.theme = t
+        try { localStorage.setItem('mock-theme', t) } catch {}
+      })
+    </script>
+  </body>
+</html>

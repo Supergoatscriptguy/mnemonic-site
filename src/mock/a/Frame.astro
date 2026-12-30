@@ -1,0 +1,59 @@
+---
+// the stack at call WriteFile in hello.asm. a row is 8 bytes and higher addresses are on top.
+// the five rows that sub rsp, 40 made stand forward, and the hot sheet is where rsp is
+import { at, box, onFront } from './camera.js'
+const alt =
+  'Seven 8-byte rows of stack. On top the return address that start was entered with. Under it the five rows that sub rsp, 40 makes: the fifth argument at rsp plus 32, and 32 bytes of shadow space with room for r9, r8, rdx and rcx. Under those lies the line where rsp is at the call, a multiple of 16. The lowest row is the return address that the call pushes.'
+const rows = [
+  ['[rsp+40]', 'return address', 0],
+  ['[rsp+32]', '5th argument, 0', 1],
+  ['[rsp+24]', 'room for r9', 1],
+  ['[rsp+16]', 'room for r8', 1],
+  ['[rsp+8]', 'room for rdx', 1],
+  ['[rsp]', 'room for rcx', 1],
+  ['', 'return address', 0],
+]
+const draw = big => {
+  const w = big ? 262 : 176, h = 40, d = 70, out = big ? 62 : 40, gap = 3
+  const y = i => (6 - i) * (h + gap) + (i < 1 ? 12 : 0) + (i < 6 ? 34 : 0)
+  const z = r => (r[2] ? out : 0)
+  const list = rows.map((r, i) => ({ adr: r[0], what: r[1], mine: r[2], y: y(i), z: z(r), ...box(0, y(i), z(r), w, h, d) }))
+  const plane = box(-16, y(5) - 9, -14, w + 34, 3, d + out + 34)
+  const x0 = big ? -128 : -96
+  const right = (i, dy = 0) => { const p = at(w, y(i) + h / 2, z(rows[i]) + d); return [p[0], p[1] + dy] }
+  return { big, w, h, d, list, plane, x0, right, y, out }
+}
+---
+{[true, false].map(draw).map(({ big, w, h, d, list, plane, x0, right, y, out }) => {
+  const lx = big ? 400 : 246
+  const wrap = (p, s, cls = '') => s.map((t, i) => <text class={cls} x={p[0]} y={p[1] + 5 + (i - (s.length - 1) / 2) * 18}>{t}</text>)
+  const r0 = right(0), r1 = right(1), r2 = right(2), r5 = right(5), r6 = right(6)
+  const rp = at(w + 18, y(5) - 8, d + out + 12), rs = [rp[0], rp[1]]
+  const order = [6, 'plane', 5, 4, 3, 2, 1, 0]
+  return (
+    <svg class:list={['frame', big ? 'big' : 'small']} viewBox={big ? `${x0} -392 832 476` : `${x0} -384 452 462`} role="img" aria-label={alt}>
+      <path class="ground" d={box(8, 0, 0, w + 30, 0, d + 40).top} />
+      {order.map(i => {
+        if (i === 'plane') return <g class="rsp"><path class="s-side" d={plane.side} /><path class="s-front" d={plane.front} /><path class="s-top" d={plane.top} /></g>
+        const b = list[i], p = at(0, b.y + h / 2, b.z + d)
+        return (
+          <g class:list={['row', { mine: b.mine }]}>
+            <path class="s-side" d={b.side} /><path class="s-front" d={b.front} /><path class="s-top" d={b.top} />
+            <text transform={onFront([16, b.y + 13, b.z + d])}>{b.what}</text>
+            <text class="m q" x={big ? -52 : -34} y={p[1] + 5} text-anchor="end">{b.adr}</text>
+          </g>
+        )
+      })}
+      <path class="dim" d={`M${r0[0] + 8} ${r0[1]}H${lx - 10}`} />
+      {wrap([lx, r0[1]], big ? ['from the call that entered start'] : ['from entering', 'start'], 'q')}
+      <path class="dim" d={`M${r1[0] + 8} ${r1[1] - 14}h10V${r5[1] + 14}h-10`} />
+      <text class="m b" x={lx} y={r1[1] + 5}>sub rsp, 40</text>
+      <path class="dim" d={`M${r1[0] + 18} ${r1[1]}H${lx - 10}`} />
+      {wrap([lx, (r2[1] + r5[1]) / 2], big ? ['32 bytes of shadow space, which', 'WriteFile may use as it likes'] : ['32 bytes of', 'shadow space'])}
+      <path class="dim hot" d={`M${rs[0]} ${rs[1]}H${lx - 10}`} />
+      {wrap([lx, rs[1]], big ? ['rsp at the call, a multiple of 16'] : ['rsp, a multiple', 'of 16'], 'hot')}
+      <path class="dim" d={`M${r6[0] + 8} ${r6[1] + 6}H${lx - 10}`} />
+      {wrap([lx, r6[1] + (big ? 6 : 14)], big ? ['pushed by the call itself'] : ['pushed by', 'the call'], 'q')}
+    </svg>
+  )
+})}

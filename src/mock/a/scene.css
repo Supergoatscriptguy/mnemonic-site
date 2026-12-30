@@ -1,0 +1,183 @@
+/* the opening. one world, one camera: the memory of hello.exe is the floor, its first eight
+   bytes stand up and spell the name, and the other panes of the debugger stand behind it.
+   every length is in --u, a pixel at 1440, so the whole thing scales with the window */
+
+.open {
+  --u: min(100vw / 1440, 1px);
+  position: relative; overflow: clip; height: calc(966 * var(--u));
+  background:
+    radial-gradient(50% 45% at 20% 0%, var(--sheet-hi), transparent),
+    linear-gradient(var(--bg), var(--bg-deep) 85%);
+}
+.pitch { position: relative; z-index: 3; pointer-events: none; padding-top: calc(44 * var(--u)); }
+.pitch > * { pointer-events: auto; max-width: calc(505 * var(--u)); }
+.pitch h1 {
+  font-size: calc(56 * var(--u)); font-weight: 800; line-height: 1.02; letter-spacing: -0.035em;
+  margin-bottom: calc(20 * var(--u)); max-width: calc(560 * var(--u));
+}
+.pitch .lead { font-size: max(1.0625rem, 19 * var(--u)); line-height: 1.5; margin-bottom: calc(26 * var(--u)); }
+.pitch .do { display: flex; align-items: center; gap: 1.2rem; margin: 0; }
+.pitch .do .soft { font-size: 0.9375rem; line-height: 1.35; max-width: 13rem; }
+
+.view {
+  pointer-events: none; position: absolute; left: 50%; top: 0; width: calc(1440 * var(--u)); height: 100%; margin-left: calc(-720 * var(--u));
+  perspective: calc(1900 * var(--u)); perspective-origin: 50% calc(299 * var(--u));
+}
+.world {
+  --yaw: 19; --pitch: -23; --c: calc(150 * var(--u)); --d: calc(77 * var(--u)); --h: calc(172 * var(--u));
+  position: absolute; left: calc(150 * var(--u)); top: calc(744 * var(--u)); width: 0; height: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(calc((var(--pitch) + var(--tilt, 0)) * 1deg)) rotateY(calc((var(--yaw) + var(--turn, 0)) * 1deg));
+}
+.world > * { position: absolute; left: 0; top: 0; }
+
+/* memory: rows of eight bytes going away from the reader, the name's row is the last */
+.floor {
+  width: calc(8 * var(--c)); height: calc(7 * var(--d)); transform-origin: 0 0;
+  transform: translateZ(calc(-1 * var(--d))) rotateX(90deg);
+  display: grid; grid-template: repeat(7, var(--d)) / repeat(8, var(--c));
+  background: linear-gradient(var(--sheet), var(--sheet-hi));
+  box-shadow: 0 0 0 1px var(--line);
+}
+.floor .cell {
+  display: flex; align-items: center; justify-content: center; gap: 0.35em; font-size: calc(42 * var(--u)); font-weight: 500;
+  box-shadow: inset 1px 1px var(--line); color: var(--ink);
+}
+.floor .cell small { font-size: 0.7em; color: var(--soft); font-weight: 400; min-width: 0.6em; }
+.floor .cell:nth-child(-n + 8) > :not(.at) { visibility: hidden; }
+.floor .cell.lit { background: var(--hot-wash); color: var(--hot-soft); }
+.floor .at {
+  position: absolute; right: calc(100% + 14 * var(--u)); font-size: calc(18 * var(--u)); color: var(--soft); line-height: var(--d);
+}
+/* what's lit shines on the floor */
+.floor::before {
+  content: ''; position: absolute; left: calc(-0.4 * var(--c)); top: 0; width: calc(2 * var(--c)); height: calc(3.2 * var(--d)); opacity: 0; transition: opacity 0.4s;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--hot) 60%, transparent), transparent);
+}
+.floor:has([data-m='0'].lit)::before { opacity: 0.75; }
+/* the row of blocks keeps the light off the row in front of it */
+.floor::after {
+  content: ''; position: absolute; left: 0; right: 0; top: var(--d); height: calc(1.5 * var(--d)); pointer-events: none;
+  background: linear-gradient(rgb(var(--shade) / 0.6), rgb(var(--shade) / 0.25) 40%, transparent);
+}
+
+.byte { transform-style: preserve-3d; transform: translateX(calc(var(--i) * var(--c))); }
+.byte > * { position: absolute; left: calc(5 * var(--u)); display: grid; place-items: center; backface-visibility: hidden; }
+.byte .f {
+  width: calc(var(--c) - 10 * var(--u)); height: var(--h); top: calc(-1 * var(--h));
+  background: linear-gradient(170deg, var(--face), var(--sheet) 85%);
+  box-shadow: inset 0 2px var(--edge), inset 2px 0 color-mix(in srgb, var(--edge) 45%, transparent);
+  font-size: calc(172 * var(--u)); font-weight: 1000; line-height: 1;
+}
+.byte .t {
+  width: calc(var(--c) - 10 * var(--u)); height: var(--d); top: calc(-1 * var(--h) - var(--d)); transform-origin: 50% 100%; transform: rotateX(90deg);
+  background: linear-gradient(var(--face), var(--face-top)); font-size: calc(46 * var(--u)); font-weight: 600; color: var(--ink);
+}
+.byte .s {
+  width: var(--d); height: var(--h); top: calc(-1 * var(--h)); left: calc(5 * var(--u) - var(--d)); transform-origin: 100% 50%; transform: rotateY(-90deg);
+  background: linear-gradient(var(--face-side), color-mix(in srgb, var(--face-side), #000 35%));
+}
+.byte > * { transition: background-color 0.25s, color 0.25s; }
+.byte.lit .f { background: linear-gradient(170deg, var(--hot-hi), var(--hot) 45%); color: var(--hot-ink); box-shadow: inset 0 2px #fff8; }
+.byte.lit .t { background: var(--hot-hi); color: var(--hot-ink-hi); }
+.byte.lit .s { background: linear-gradient(var(--hot-lo), color-mix(in srgb, var(--hot-lo), #000 45%)); }
+
+/* the panes that stand behind the name */
+.pane {
+  --thick: calc(9 * var(--u));
+  width: calc(var(--w) * var(--u)); transform-style: preserve-3d; transform-origin: 0 100%;
+  transform: translate3d(calc(var(--x) * var(--u)), calc(-100% - var(--y) * var(--u)), calc(var(--z) * var(--u)));
+  font-family: 'Recursive Variable', ui-monospace, Consolas, monospace; font-variation-settings: var(--mono);
+  font-size: calc(15.5 * var(--u)); line-height: calc(var(--row, 27) * var(--u));
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+/* one flat layer for the paper and the print on it, or some browsers tear them apart */
+.pane .face {
+  transform: translateZ(0);
+  background: linear-gradient(165deg, var(--sheet-hi), var(--sheet) 60%);
+  box-shadow: inset 0 1px var(--edge), inset 1px 0 color-mix(in srgb, var(--edge) 50%, transparent), calc(30 * var(--u)) calc(40 * var(--u)) calc(60 * var(--u)) rgb(var(--shade) / 0.55);
+}
+.pane::before, .pane::after { content: ''; position: absolute; backface-visibility: hidden; }
+.pane::before { left: calc(-1 * var(--thick)); top: 0; bottom: 0; width: var(--thick); transform-origin: 100% 50%; transform: rotateY(-90deg); background: linear-gradient(var(--face-top), var(--face-side)); }
+.pane::after { left: 0; right: 0; top: calc(-1 * var(--thick)); height: var(--thick); transform-origin: 50% 100%; transform: rotateX(90deg); background: var(--edge); }
+.pane h2 {
+  font: inherit; font-size: calc(14 * var(--u)); color: var(--soft); padding: calc(5 * var(--u)) calc(16 * var(--u));
+  background: color-mix(in srgb, var(--face-top) 28%, transparent); border-bottom: 1px solid var(--line);
+}
+.pane ol, .pane dl { list-style: none; margin: 0; padding: calc(9 * var(--u)) 0 calc(12 * var(--u)); }
+.pane li, .pane .r { display: flex; white-space: pre; padding: 0 calc(16 * var(--u)); margin: 0; }
+.pane .a { color: var(--soft); }
+.pane .z { color: var(--faint); }
+.pane .b { color: var(--soft); width: 27ch; margin: 0 1.4ch 0 1.8ch; }
+.pane dt { width: 5ch; font-weight: 700; }
+.pane dd { margin: 0; }
+.pane .lit { background: var(--hot-wash); box-shadow: inset calc(4 * var(--u)) 0 var(--hot); }
+.pane .lit :is(.a, .b, .z) { color: var(--hot-soft); }
+.pane .lit.now { background: var(--hot); box-shadow: none; color: var(--hot-ink); font-weight: 700; }
+.pane .lit.now * { color: inherit; }
+.pane .rsp { color: var(--cpu); font-weight: 700; margin-left: 1.2ch; }
+.stk .a { margin-right: 1.6ch; }
+
+.code { --fx: 512; --w: 618; --x: 652; --y: 214; --z: -330; }
+.regs { --fx: 674; --w: 258; --x: 1212; --y: 150; --z: -100; --row: 24; }
+.stk { --fx: 653; --w: 300; --x: 1388; --y: 268; --z: -500; --row: 24; }
+
+.pane h2 button { all: unset; cursor: pointer; display: block; }
+.pane h2 button:focus-visible { outline: 2px solid var(--hot); outline-offset: 3px; }
+.pane { cursor: pointer; pointer-events: auto; }
+.view:has(.flat) { z-index: 1; }
+.world.busy .pane:not(.flat) { opacity: 0.45; }
+.pane.flat {
+  transform: translateY(-100%) rotateY(calc((var(--yaw) + var(--turn, 0)) * -1deg)) rotateX(calc((var(--pitch) + var(--tilt, 0)) * -1deg)) translate3d(calc(var(--fx) * var(--u)), calc(-262 * var(--u)), calc(300 * var(--u)));
+}
+
+/* the light between them */
+.wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; overflow: visible; transition: opacity 0.2s; }
+.open:has(.flat) .wires { opacity: 0; }
+.wires path { fill: none; stroke: var(--hot); stroke-width: 1.75; filter: drop-shadow(0 0 4px var(--hot)); }
+.wires circle { fill: var(--hot-hi); }
+.wires.fresh path { stroke-dasharray: 1; animation: run 0.45s calc(var(--k) * 0.35s) ease-out backwards; }
+.wires.fresh circle { animation: spot 0.2s calc(var(--k) * 0.35s + 0.1s) backwards; }
+@keyframes run { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes spot { from { opacity: 0; } }
+
+/* they stay at the bottom of a tall enough window until you scroll past the opening */
+@media (min-width: 1100px) and (min-height: 860px) { .controls { position: sticky !important; bottom: 0; } }
+
+/* the debugger's own controls lie on the sheet in front, which is the rest of the page */
+.controls {
+  position: relative; z-index: 4; background: var(--sheet); box-shadow: inset 0 1px var(--edge), 0 -30px 60px rgb(var(--shade) / 0.5);
+}
+.controls .wrap { display: flex; align-items: center; gap: 1.1rem 1.4rem; padding-block: 1rem 0.9rem; min-height: 5.4rem; }
+.controls .key { flex: none; min-width: 6.5rem; text-align: center; }
+.controls p { margin: 0; line-height: 1.4; }
+#say { flex: 1; }
+#say b { color: var(--hot); font-weight: 700; margin-right: 0.7em; white-space: nowrap; }
+.controls .about { font-size: 0.9375rem; color: var(--soft); max-width: 19rem; }
+
+/* a phone or a tablet gets the same two views under each other: the name, the text, then the
+   panes. --v is a pixel at 390 */
+@media (max-width: 1099px) {
+  .open { --v: min(100vw / 390, 1.6px); height: auto; display: flex; flex-direction: column; }
+  .view { position: relative; left: 0; margin: 0 auto; width: calc(390 * var(--v)); flex: none; }
+  .memory { --u: calc(0.283 * var(--v)); order: 1; height: calc(272 * var(--v)); perspective-origin: 50% 0; }
+  .memory .world { left: calc(40 * var(--v)); top: calc(142 * var(--v)); --d: calc(92 * var(--u)); }
+  .floor .at { display: none; }
+  .pitch { order: 2; padding-top: 0.5rem; }
+  .pitch > * { max-width: 40rem; }
+  .pitch h1 { font-size: min(calc(43 * var(--v)), 3.5rem); max-width: none; margin-bottom: 1rem; }
+  .pitch .lead { margin-bottom: 1.5rem; }
+  .panes { --u: calc(0.7 * var(--v)); order: 3; height: calc(476 * var(--v)); perspective: calc(1000 * var(--v)); perspective-origin: 50% 20%; }
+  .panes .world { left: calc(24 * var(--v)); top: calc(286 * var(--v)); --yaw: 15; --pitch: -16; }
+  .pane .hi, .pane .z { display: none; }
+  .pane .b { width: 26ch; margin: 0 0.8ch 0 1ch; }
+  .code { --w: 520; --x: -2; --y: 0; --z: -40; }
+  .regs { --w: 188; --x: 14; --y: -222; --z: 60; }
+  .stk { --w: 250; --x: 232; --y: -232; --z: 20; }
+  .pane.flat { transform: translateY(-100%) rotateY(calc(var(--yaw) * -1deg)) rotateX(calc(var(--pitch) * -1deg)) translate3d(calc(-6 * var(--v)), calc(60 * var(--v)), calc(90 * var(--v))); }
+  .wires { z-index: 2; }
+  .controls .wrap { flex-wrap: wrap; padding-block: 1.1rem 1.3rem; }
+  #say { order: -1; flex: 1 0 100%; min-height: 6.6rem; }
+  #say b { display: block; margin-bottom: 0.2rem; }
+  .controls .about { max-width: none; }
+}

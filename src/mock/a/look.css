@@ -1,0 +1,179 @@
+@import '@fontsource-variable/recursive/mono.css';
+
+/* the site is a debugger seen in depth: everything you read lies on a sheet, a sheet has a
+   thickness, and light falls on it from the upper left. one color is hot: it marks the
+   instruction that's running and whatever it touches, and the thing you can press next */
+
+:root {
+  --bg: #1f252a;
+  --bg-deep: #14181c;
+  --sheet: #2b3339;
+  --sheet-hi: #353f46;
+  --under: #1a2024;
+  --well: #14181c;
+  --tint: 14%;
+  --shade-c: #000;
+  --face: #39434a;
+  --face-top: #56636c;
+  --face-side: #1a2024;
+  --edge: #6b7a84;
+  --line: #414c54;
+  --ink: #eceff0;
+  --soft: #a9b6bd;
+  --faint: #7a8992;
+  --hot: #ff8a4c;
+  --hot-hi: #ffc7a1;
+  --hot-lo: #c04a12;
+  --hot-ink: #241007;
+  --hot-ink-hi: #241007;
+  --hot-soft: #ffc7a1;
+  --hot-wash: #553123;
+  --cpu: #8fc9f2;
+  --gpu: #b3d36b;
+  --shade: 0 0 0;
+  --shade-a: 0.5;
+  color-scheme: dark;
+
+  --page: 1200px;
+  --side: 17.5rem;
+  --edge-x: 2rem;
+  --mono: 'MONO' 1;
+  --sans: 'MONO' 0;
+}
+
+:root[data-theme='light'] {
+  --bg: #d3d6d3;
+  --bg-deep: #b9bebc;
+  --sheet: #f7f6f1;
+  --sheet-hi: #fffefa;
+  --under: #e2e5e0;
+  --well: #f3f3ee;
+  --tint: 55%;
+  --shade-c: #8a9490;
+  --face: #e9e6dc;
+  --face-top: #fffefb;
+  --face-side: #a4aba9;
+  --edge: #ffffff;
+  --line: #cfd1cb;
+  --ink: #1b2226;
+  --soft: #414c53;
+  --faint: #7a848c;
+  --hot: #a63604;
+  --hot-hi: #ffb184;
+  --hot-lo: #8b2d02;
+  --hot-ink: #fff7f1;
+  --hot-ink-hi: #4a1802;
+  --hot-soft: #8b2d02;
+  --hot-wash: #ffd9c2;
+  --cpu: #1a5c92;
+  --gpu: #4c6b0b;
+  --shade: 40 50 55;
+  --shade-a: 0.28;
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { text-size-adjust: 100%; }
+
+[data-theme='light'] body { font-weight: 430; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 1.125rem/1.62 'Recursive Variable', 'Segoe UI', system-ui, sans-serif;
+  font-variation-settings: var(--sans);
+  overflow-wrap: break-word;
+}
+html, body { overflow-x: clip; }
+
+code, pre, kbd, .mono {
+  font-family: 'Recursive Variable', ui-monospace, Consolas, monospace;
+  font-variation-settings: var(--mono);
+}
+
+p, li, figcaption { text-wrap: pretty; }
+h1, h2, h3 { margin: 0; line-height: 1.1; text-wrap: balance; }
+p { margin: 0 0 1.25rem; }
+a { color: inherit; text-decoration: underline 2px var(--hot); text-underline-offset: 0.22em; }
+a:hover { color: var(--hot); }
+:focus-visible { outline: 2px solid var(--hot); outline-offset: 3px; }
+::selection { background: color-mix(in srgb, var(--hot) 35%, transparent); }
+
+.vh {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.skip { position: absolute; left: -100vw; }
+.skip:focus { left: 0.5rem; top: 0.5rem; background: var(--sheet); padding: 0.5rem 0.9rem; z-index: 20; }
+.wrap { width: 100%; max-width: calc(var(--page) + 2 * var(--edge-x)); margin-inline: auto; padding-inline: var(--edge-x); }
+.soft { color: var(--soft); }
+
+/* the menu: tabs of the sheets behind this one. they lean back until you're on them */
+.top { background: var(--bg-deep); position: relative; z-index: 5; }
+.top .wrap { display: flex; align-items: flex-end; gap: 0.35rem; perspective: 500px; }
+.top a, .top button { color: var(--soft); text-decoration: none; font: inherit; font-size: 1rem; line-height: 1.2; }
+.top .name {
+  color: var(--ink); font-weight: 800; font-size: 1.1875rem; margin-right: 1.4rem; padding: 1.1rem 0 1rem;
+  font-variation-settings: var(--mono); letter-spacing: -0.02em;
+}
+.top .name:hover { color: var(--hot); }
+.top nav { display: flex; gap: 0.35rem; }
+.tab {
+  display: block; padding: 0.85rem 1.15rem 0.8rem; border-radius: 5px 5px 0 0;
+  background: linear-gradient(var(--sheet), var(--bg) 90%);
+  box-shadow: inset 0 1px var(--edge), inset 1px 0 color-mix(in srgb, var(--edge) 40%, transparent);
+  transform-origin: 50% 100%; transform: rotateX(27deg);
+  transition: transform 0.18s, color 0.18s, background 0.18s;
+}
+.tab:hover, .tab:focus-visible { transform: none; color: var(--ink); }
+.tab[aria-current] { transform: none; color: var(--ink); font-weight: 700; background: var(--bg); }
+.top .more { margin-left: auto; display: flex; gap: 0.4rem; }
+.top .more > * { padding: 1.05rem 0.6rem 0.95rem; background: none; border: 0; cursor: pointer; }
+.top .more > *:hover { color: var(--ink); }
+
+/* keys: the only things with a hot face. they go down when you press them */
+.key {
+  --deep: 6px;
+  display: inline-block; border: 0; border-radius: 4px; cursor: pointer; position: relative;
+  padding: 0.85rem 1.5rem; font: 700 1.125rem/1.2 'Recursive Variable', system-ui, sans-serif; font-variation-settings: var(--sans);
+  color: var(--hot-ink); text-decoration: none;
+  background: linear-gradient(color-mix(in srgb, var(--hot), var(--hot-hi) 40%), var(--hot) 60%);
+  box-shadow: inset 0 1px var(--hot-hi), 0 var(--deep) 0 var(--hot-lo), 0 calc(var(--deep) + 8px) 18px rgb(var(--shade) / var(--shade-a));
+  transform: translateY(0); transition: transform 0.08s, box-shadow 0.08s;
+  margin-bottom: var(--deep); white-space: nowrap;
+}
+.key:hover { color: var(--hot-ink); --deep: 8px; transform: translateY(-2px); }
+.key:active { --deep: 1px; transform: translateY(5px); }
+.to-dark, [data-theme='light'] .to-light { display: none; }
+[data-theme='light'] .to-dark { display: inline; }
+.key.plain {
+  --deep: 4px; color: var(--ink); font-weight: 500; font-size: 1rem; padding: 0.8rem 1.1rem;
+  background: linear-gradient(var(--face-top), var(--face)); 
+  box-shadow: inset 0 1px var(--edge), 0 var(--deep) 0 var(--face-side), 0 calc(var(--deep) + 6px) 14px rgb(var(--shade) / var(--shade-a));
+}
+.key.plain:hover { --deep: 6px; }
+.key.plain:active { --deep: 1px; transform: translateY(3px); }
+
+.link { border: 0; padding: 0.4rem 0; background: none; color: inherit; font: inherit; font-variation-settings: inherit; text-decoration: underline 2px var(--hot); text-underline-offset: 0.22em; cursor: pointer; }
+.link:hover { color: var(--hot); }
+
+/* code */
+.op { font-weight: 700; }
+.reg { color: var(--cpu); }
+.cm { color: var(--soft); }
+.lbl { font-weight: 700; }
+
+@media (max-width: 760px) {
+  :root { --edge-x: 1.25rem; }
+  body { font-size: 1.0625rem; }
+  .top .wrap { flex-wrap: wrap; column-gap: 0; }
+  .top .name { padding: 0.8rem 0 0.55rem; }
+  .top nav { order: 1; width: 100%; gap: 0.25rem; }
+  .top nav .tab { flex: 1 1 auto; text-align: center; padding: 0.95rem 0.3rem 0.9rem; }
+  .top .more > * { padding: 0.95rem 0.6rem 0.65rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+@media (scripting: none) { .needs-js { display: none !important; } }

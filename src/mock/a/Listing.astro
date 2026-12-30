@@ -1,0 +1,19 @@
+---
+// what nasm -l wrote, as a sheet: offset, the bytes, the instruction, the comment
+import lst from './hello.lst?raw'
+const { from, to } = Astro.props
+const regs = /\b(r(?:[abcd]x|[sd]i|[sb]p|\d+[dwb]?)|e(?:[abcd]x|[sd]i|[sb]p)|[abcd][lhx]|[xyz]mm\d+)\b/g
+const rows = lst.split(/\r?\n/)
+  .map(l => ({ n: +l.slice(0, 6), adr: l.slice(7, 15).trim(), hex: l.slice(16, 40).trim(), src: l.slice(40) }))
+  .filter(l => l.n >= from && l.n <= to)
+  .map(l => {
+    const i = l.src.indexOf(';'), code = (i < 0 ? l.src : l.src.slice(0, i)).trimEnd(), comment = i < 0 ? '' : l.src.slice(i)
+    const [, pad, label, word, rest] = /^(\s*)(\w+:)?\s*(\S*)(.*)$/.exec(code)
+    // brackets: four bytes the linker fills in
+    const bytes = l.hex.split(/([([][0-9A-F]+[)\]])/).filter(Boolean).map(b => ({ later: !/^[0-9A-F]/.test(b), t: b.replace(/[0-9A-F]{2}(?=[0-9A-F])/g, '$& ') }))
+    return { ...l, pad, label, word, comment, bytes, rest: rest.split(regs), blank: !code && !comment }
+  })
+---
+<pre class="lst"><code>{rows.map(r => (
+  <span class:list={['ln', { blank: r.blank }]}><span class="adr">{r.adr}</span><span class="hex">{r.bytes.map((b, i) => <span class:list={{ later: b.later }}>{i ? ' ' : ''}{b.t}</span>)}</span><span class="src">{r.pad}{r.label && <span class="lbl">{r.label}</span>}<span class="op">{r.word}</span>{r.rest.map((t, i) => (i % 2 ? <span class="reg">{t}</span> : t))}</span><span class="cm">{r.comment}</span>{'\n'}</span>
+))}</code></pre>

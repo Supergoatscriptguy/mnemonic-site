@@ -1,0 +1,259 @@
+/* everything after the opening. a page is a sheet on top of the last one, with its tab
+   sticking up. a slab is a sheet you can see the thickness of: the same upper left as in the
+   opening, drawn flat so that text on it stays sharp */
+
+.home { background: var(--sheet); padding-block: 3.4rem 5rem; }
+.home h2, .doc h2 { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.022em; }
+
+.slab {
+  --t: 7px;
+  position: relative; background: linear-gradient(165deg, var(--sheet-hi), var(--sheet) 55%);
+  box-shadow: inset 0 1px var(--edge), inset 1px 0 color-mix(in srgb, var(--edge) 45%, transparent),
+    calc(var(--t) * 1.6) calc(var(--t) * 2.4) calc(var(--t) * 4) rgb(var(--shade) / var(--shade-a));
+  transform: translate(calc(var(--t) - 7px), calc(var(--t) - 7px));
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.slab::before, .slab::after { content: ''; position: absolute; transition: width 0.2s, height 0.2s; }
+.slab::before { right: 0; left: 0; bottom: 100%; height: var(--t); transform: skewX(45deg); transform-origin: 0 100%; background: linear-gradient(90deg, var(--face-top), var(--edge)); }
+.slab::after { top: 0; bottom: 0; right: 100%; width: var(--t); transform: skewY(45deg); transform-origin: 100% 0; background: linear-gradient(var(--face), var(--face-side) 70%); }
+
+/* the three models */
+.models { display: grid; grid-template-columns: 1fr 1.2fr 1.62fr; gap: 1rem 2.5rem; align-items: end; margin-top: 0.5rem; }
+.model { display: grid; grid-template-rows: subgrid; grid-row: span 2; color: inherit; text-decoration: none; }
+.model:hover { color: inherit; }
+.model svg { width: calc(var(--vw) * 1px); max-width: 100%; justify-self: start; align-self: end; }
+.model .text { border-top: 1px solid var(--line); padding-top: 1.1rem; align-self: start; }
+.model h3 { font-size: 2.6rem; font-weight: 900; font-variation-settings: var(--mono); letter-spacing: -0.04em; line-height: 1; }
+.model p { margin: 0.7rem 0 0; line-height: 1.45; }
+.model .nums { color: var(--soft); font-size: 1rem; }
+.model:hover h3 { color: var(--hot); }
+.after { max-width: 42rem; margin-top: 2.4rem; }
+
+.layers { display: block; overflow: visible; height: auto; }
+.layers use { transform: translateY(var(--y)); transition: transform 0.35s calc(var(--i) * 6ms) cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+/* no svg in front of these: inside a <use> there's no ancestor to match. colors that change
+   come down as properties instead */
+[data-theme='light'] .layers { --c-front: #cfd0c8; }
+.s-top { fill: var(--c-top, var(--face-top)); }
+.s-front { fill: var(--c-front, var(--face)); }
+.s-side { fill: var(--c-side, var(--face-side)); }
+svg .ground { fill: rgb(var(--shade) / 0.34); filter: blur(9px); }
+svg text { font: 400 15px 'Recursive Variable', system-ui, sans-serif; font-variation-settings: var(--sans); fill: var(--ink); }
+svg text.m { font-family: 'Recursive Variable', ui-monospace, monospace; font-variation-settings: var(--mono); font-size: 14px; }
+svg .q { fill: var(--soft); }
+svg .b { font-weight: 700; fill: var(--ink); }
+svg .dim { fill: none; stroke: var(--soft); stroke-width: 1; }
+.model:hover use { transform: translateY(calc(var(--y) - var(--i) * 1.6px)); }
+:root :is(.model:hover, .card:has(:checked)) .layers { --c-top: var(--hot-hi); --c-front: var(--hot); --c-side: var(--hot-lo); }
+
+/* a page */
+.page { position: relative; background: var(--bg); box-shadow: inset 0 1px var(--edge), 0 -24px 50px rgb(var(--shade) / 0.45); padding-block: 4rem 6rem; }
+.behind { background: var(--bg-deep); height: 7.5rem; }
+.page > .wrap > .tag {
+  position: absolute; bottom: 100%; margin: 0; padding: 0.7rem 1.3rem 0.6rem; font-size: 1rem; line-height: 1.2; font-weight: 700;
+  background: var(--bg); border-radius: 5px 5px 0 0; box-shadow: inset 0 1px var(--edge), inset 1px 0 color-mix(in srgb, var(--edge) 40%, transparent);
+}
+.page h1 { font-size: 3.5rem; font-weight: 850; letter-spacing: -0.035em; line-height: 1; margin-bottom: 1.3rem; }
+.lead { font-size: 1.3125rem; line-height: 1.5; }
+
+/* a chapter: where you are on the left, the text, notes on the right */
+.chapter { display: grid; grid-template-columns: 11.5rem minmax(0, 40.5rem) minmax(0, 1fr); column-gap: 3.25rem; align-items: start; }
+.chapter > * { grid-column: 2; }
+.chapter > .across { grid-column: 2 / 4; }
+.chapter > .note { grid-column: 3; }
+.chapter h2 { margin: 3.2rem 0 1rem; }
+.contents { grid-column: 1; grid-row: 1 / span 20; position: sticky; top: 1.5rem; font-size: 1rem; line-height: 1.3; }
+.contents ol { list-style: none; margin: 0.4rem 0 0; padding: 0; }
+.contents a { display: block; padding: 0.5rem 0.6rem 0.5rem 1.1rem; color: var(--soft); text-decoration: none; position: relative; }
+.contents a:hover { color: var(--ink); }
+.contents a[aria-current] { color: var(--ink); font-weight: 700; background: linear-gradient(90deg, var(--hot-wash), transparent); }
+.contents a[aria-current]::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--hot); }
+.note { font-size: 1rem; line-height: 1.5; color: var(--soft); margin: 0; padding-top: 0.55rem; border-top: 1px solid var(--line); }
+:not(pre) > code { font-size: 0.95em; font-weight: 550; color: color-mix(in srgb, var(--ink), var(--cpu) 45%); white-space: nowrap; }
+a > code { color: inherit !important; }
+
+/* a chapter opens on the first bytes of the file it's about */
+.chapter > .dump { grid-column: 3; grid-row: 1 / span 5; perspective: 900px; perspective-origin: 0 30%; }
+.dump .sheet {
+  width: 17.2rem; transform: rotateX(10deg) rotateY(-25deg); transform-origin: 0 50%; transition: transform 0.4s; font-size: 0.75rem; line-height: 1.375rem;
+  background: linear-gradient(200deg, var(--sheet-hi), var(--sheet)); box-shadow: inset 0 1px var(--edge), inset -1px 0 var(--edge), -24px 34px 50px rgb(var(--shade) / var(--shade-a));
+}
+.dump .sheet:hover { transform: none; }
+.dump p { margin: 0; padding: 0.4rem 0.8rem; color: var(--soft); border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--face-top) 26%, transparent); }
+.dump ol { list-style: none; margin: 0; padding: 0.6rem 0.8rem 0.8rem; }
+.dump li { margin: 0; display: flex; justify-content: space-between; white-space: pre; color: var(--soft); }
+.dump .on { background: var(--hot); color: var(--hot-ink); font-weight: 700; }
+
+/* a listing is a sheet that lies flat. it comes up a little when you're on it, and so does the
+   instruction you point at */
+.listing { margin: 1.6rem 0 2.8rem; }
+.listing:hover { --t: 11px; }
+.listing figcaption {
+  display: flex; justify-content: space-between; gap: 1.5rem; padding: 0.6rem 1.25rem; font-size: 0.9375rem; line-height: 1.4; color: var(--soft);
+  background: color-mix(in srgb, var(--face-top) 26%, transparent); border-bottom: 1px solid var(--line);
+}
+.lst { --on: 38ch; margin: 0; padding: 0.9rem 0 1.1rem; font-size: 0.9063rem; line-height: 1.6rem; white-space: normal; position: relative; }
+/* two sheets: what the assembler made lies underneath, what was typed lies on top of it */
+.listing { background: linear-gradient(var(--under), color-mix(in srgb, var(--under), var(--shade-c) 14%)); }
+.lst::before { content: ''; position: absolute; left: calc(var(--on) + 1.25rem); right: -6px; top: 0; bottom: -8px; background: linear-gradient(165deg, var(--sheet-hi), var(--sheet) 60%); box-shadow: inset 1px 0 var(--edge), -16px 6px 26px rgb(var(--shade) / var(--shade-a)); }
+.lst::after { content: ''; position: absolute; width: 7px; left: calc(var(--on) + 1.25rem - 7px); top: 0; bottom: -8px; transform: skewY(45deg); transform-origin: 100% 0; clip-path: polygon(0 7px, 100% 0, 100% 100%, 0 100%); background: linear-gradient(var(--face-top), var(--face-side) 60%); }
+.lst code { display: block; position: relative; z-index: 1; }
+.ln { display: grid; grid-template-columns: 8ch 26ch 29ch minmax(0, 1fr); column-gap: 2ch; padding-inline: 1.25rem; white-space: pre; position: relative; }
+.ln.blank { height: 0.8rem; overflow: hidden; }
+.ln .adr, .ln .hex { color: var(--soft); user-select: none; }
+.ln .src { padding-left: 2ch; }
+.ln .cm { white-space: pre-wrap; padding-left: 2ch; text-indent: -2ch; }
+.ln .later { text-decoration: underline dotted 1px; text-underline-offset: 0.3em; }
+.ln:not(.blank):hover {
+  background: var(--face); z-index: 1; transform: translate(1px, 1px);
+  box-shadow: -1px -1px 0 var(--edge), -2px -2px 0 var(--face-side), -3px -3px 0 var(--face-side), 8px 10px 18px rgb(var(--shade) / 0.45);
+}
+.ln:hover .hex, .ln:hover .adr { color: var(--hot-soft); }
+
+table { border-collapse: collapse; width: 100%; font-size: 1rem; line-height: 1.45; margin: 1.6rem 0 2.4rem; }
+th, td { text-align: left; vertical-align: top; padding: 0.7rem 1.5rem 0.7rem 0; border-bottom: 1px solid var(--line); }
+thead th { border-bottom: 2px solid var(--soft); font-weight: 700; }
+tbody th { font-weight: 500; }
+td code { white-space: normal !important; }
+
+.figure { margin: 2rem 0 1rem; }
+.figure figcaption { font-size: 1rem; line-height: 1.5; color: var(--soft); margin-top: 1rem; max-width: 40rem; }
+.frame { display: block; width: 100%; height: auto; overflow: visible; }
+.frame.small { display: none; }
+.shine { fill: url(#shine); }
+.frame .row text.m { font-weight: 400; }
+.frame .row text { font-weight: 500; }
+.frame .mine { --c-front: color-mix(in srgb, var(--cpu) 24%, var(--sheet)); --c-top: color-mix(in srgb, var(--cpu) 60%, var(--sheet)); --c-side: color-mix(in srgb, var(--cpu) var(--tint), var(--face-side)); }
+.frame .rsp { --c-top: var(--hot); --c-front: var(--hot-hi); --c-side: var(--hot-lo); }
+.frame .dim.hot { stroke: var(--hot); }
+.frame text.hot { fill: var(--hot); font-weight: 700; }
+.frame text.hot + text.hot { fill: var(--soft); font-weight: 400; }
+
+/* the chat */
+.talk { margin-top: 2.4rem; display: grid; grid-template-columns: minmax(0, 42rem) minmax(0, 1fr); column-gap: 3.5rem; align-items: start; }
+.you { justify-self: end; max-width: 30rem; margin: 0 0 1.8rem; padding: 0.8rem 1.3rem; --t: 4px; }
+.reply { padding: 1.5rem 1.7rem 1.3rem; font-size: 1.125rem; }
+.reply > p:last-of-type { margin-bottom: 0; }
+.reply .tok { border-radius: 2px; }
+.reply .tok.on { background: var(--hot); color: var(--hot-ink); }
+.rate { margin: 1.2rem 0 0; font-size: 1rem; color: var(--soft); }
+.rate b { color: var(--ink); font-weight: 700; }
+.ids { perspective: 1100px; perspective-origin: 0 40%; grid-row: 1 / span 3; grid-column: 2; padding-top: 1.5rem; }
+.ids .sheet {
+  width: 92%;  transform-style: preserve-3d; transform: rotateX(8deg) rotateY(-24deg) translateZ(-30px); transform-origin: 0 50%; transition: transform 0.4s;
+  background: linear-gradient(200deg, var(--sheet-hi), var(--sheet)); box-shadow: inset 0 1px var(--edge), inset -1px 0 var(--edge), -30px 40px 60px rgb(var(--shade) / 0.5);
+  padding-bottom: 0.8rem; font-size: 0.9063rem; line-height: 1.75rem;
+}
+.ids .sheet:hover { transform: none; }
+.ids h3 { font: inherit; color: var(--soft); padding: 0.4rem 1rem; border-bottom: 1px solid var(--line); margin-bottom: 0.7rem; background: color-mix(in srgb, var(--face-top) 26%, transparent); }
+.ids ol { list-style: none; margin: 0; padding: 0 0.8rem; display: grid; grid-template-columns: repeat(7, 1fr); }
+.ids li { text-align: center; margin: 0; color: var(--soft); cursor: default; }
+.ids li.on { background: var(--hot); color: var(--hot-ink); font-weight: 700; }
+
+.ask { margin: 2.6rem 0 0; }
+.well { display: flex; gap: 1rem; align-items: flex-end; padding: 0.9rem 1rem 0.9rem 1.2rem; background: var(--well); border-radius: 4px; box-shadow: inset 0 3px 10px rgb(var(--shade) / 0.55), inset 0 0 0 1px var(--line), 0 1px var(--edge); }
+.well:focus-within { box-shadow: inset 0 3px 10px rgb(var(--shade) / 0.55), inset 0 0 0 2px var(--hot); }
+.well textarea { flex: 1; min-width: 0; resize: none; border: 0; background: none; color: inherit; font: inherit; font-variation-settings: inherit; line-height: 1.5; outline: 0; padding: 0.3rem 0; }
+.well textarea::placeholder { color: var(--soft); opacity: 1; }
+.set { display: flex; flex-wrap: wrap; gap: 0.3rem 1.6rem; margin-top: 0.8rem; font-size: 1rem; color: var(--soft); border: 0; padding: 0; margin-inline: 0; }
+.set label { display: flex; align-items: center; gap: 0.5rem; padding: 0.45rem 0; cursor: pointer; }
+input[type='radio'] { accent-color: var(--hot); width: 1.1rem; height: 1.1rem; margin: 0; flex: none; }
+
+/* picking a model */
+.pick { margin-top: 4.6rem; }
+.pick h2 { font-size: 1.9rem; font-weight: 800; letter-spacing: -0.022em; margin-bottom: 0.8rem; }
+.pick > p:not(.go) { max-width: 42rem; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; margin: 2.2rem 0 2.4rem; }
+.card { padding: 1.3rem 1.4rem 1.2rem; display: grid; grid-template-rows: auto 1fr auto; }
+.card:hover { --t: 9px; }
+.card:has(:checked) { --t: 14px; box-shadow: inset 0 0 0 2px var(--hot), 22px 32px 50px rgb(var(--shade) / var(--shade-a)); }
+.card:has(:checked)::before { background: var(--hot); }
+.card:has(:checked)::after { background: var(--hot-lo); }
+.card header { display: flex; justify-content: space-between; align-items: flex-end; min-height: 7rem; }
+.card h3 { font-size: 2.1rem; font-weight: 900; font-variation-settings: var(--mono); letter-spacing: -0.04em; line-height: 1; }
+.card .layers { height: 7rem; width: auto; }
+.card p { margin: 0.9rem 0 1rem; line-height: 1.45; font-size: 1.0625rem; }
+.card label { display: grid; grid-template-columns: auto 1fr; column-gap: 0.7rem; align-items: center; padding: 0.65rem 0; border-top: 1px solid var(--line); cursor: pointer; line-height: 1.3; }
+.card label small { grid-column: 2; font-size: 0.9375rem; color: var(--soft); }
+.go { display: flex; align-items: center; gap: 1.2rem; flex-wrap: wrap; }
+
+.cmd { --t: 5px; display: flex; max-width: 34rem; margin: 0 0 0.9rem; }
+.cmd pre { flex: 1; margin: 0; padding: 0.85rem 1.1rem; font-size: 1rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cmd pre::before { content: '> '; color: var(--soft); }
+.cmd button { border: 0; border-left: 1px solid var(--line); background: none; color: var(--ink); font: inherit; font-size: 1rem; font-variation-settings: inherit; padding: 0 1.2rem; cursor: pointer; }
+.cmd button:hover { color: var(--hot); }
+
+/* the end: the last two instructions of the program, and nothing to return to */
+.bottom { background: var(--bg-deep); color: var(--soft); padding-block: 2.6rem 3rem; font-size: 1rem; }
+.bottom .wrap { display: flex; justify-content: space-between; align-items: flex-end; gap: 1.5rem 3rem; flex-wrap: wrap; }
+.bottom p { margin: 0; max-width: 34rem; }
+.bottom pre { margin: 0; font-size: 0.875rem; line-height: 1.5rem; }
+.bottom a { color: var(--ink); }
+
+@media (max-width: 1259px) {
+  .chapter { grid-template-columns: minmax(0, 42rem); }
+  .chapter > *, .chapter > .across, .chapter > .note, .chapter > .dump { grid-column: 1; grid-row: auto; }
+  .contents { position: static; margin: 1.5rem 0 0; }
+  .contents ol { columns: 2; }
+  .note { margin-bottom: 1.5rem; }
+  .chapter > .dump { margin: 1rem 0 0.5rem; }
+  .dump .sheet { transform: rotateX(16deg) rotateY(-18deg); }
+  .dump li:nth-child(n + 7) { display: none; }
+  .talk { grid-template-columns: minmax(0, 42rem); }
+  .ids { grid-column: 1; grid-row: auto; padding: 2.4rem 0 1rem; }
+  .ids .sheet { transform: rotateX(20deg) rotateY(-14deg); width: 86%; }
+}
+
+@media (max-width: 760px) {
+  .home { padding-block: 2.4rem 3.4rem; }
+  .home h2, .doc h2, .pick h2 { font-size: 1.6rem; }
+  .page { padding-block: 2.6rem 3.6rem; }
+  .page h1 { font-size: 2.6rem; }
+  .lead { font-size: 1.1875rem; }
+  .behind { height: 5.5rem; }
+  .models { grid-template-columns: 1fr; gap: 2.6rem; }
+  .model { display: block; }
+  .model svg { margin-inline: auto; margin-bottom: 0.4rem; }
+  .contents ol { columns: 1; }
+  .contents a { padding-block: 0.7rem; }
+  .chapter h2 { margin-top: 2.6rem; }
+
+  /* the typed sheet on the left, the bytes stick out from under it on the right */
+  .listing { margin-inline: calc(8px - var(--edge-x)) calc(4px - var(--edge-x)); }
+  .listing figcaption { padding-inline: 0.9rem; }
+  .listing figcaption > :last-child { display: none; }
+  .lst { --row: 1.45rem; font-size: 0.75rem; line-height: 1.5rem; }
+  .lst::before { left: 0; right: calc(18ch + 1.3rem); box-shadow: inset -1px 0 var(--edge), 12px 6px 20px rgb(var(--shade) / var(--shade-a)); }
+  .lst::after { display: none; }
+  .ln { grid-template-columns: minmax(0, 1fr) 18ch; column-gap: 1.2rem; padding-inline: 0.9rem 0.7rem; }
+  .ln .adr { display: none; }
+  .ln .src { padding: 0; grid-column: 1; grid-row: 1; }
+  .ln .hex { grid-column: 2; grid-row: 1; word-spacing: -0.6em; }
+  .ln .cm { grid-column: 1; grid-row: 2; padding-left: 6ch; }
+  .ln .cm:empty { display: none; }
+
+  .frame.big { display: none; }
+  .frame.small { display: block; }
+  svg text { font-size: 16px; }
+  svg text.m { font-size: 14.5px; }
+  table, tbody, tr, tbody th, td { display: block; }
+  thead { position: absolute; clip-path: inset(50%); }
+  tbody tr { padding: 0.7rem 0; border-bottom: 1px solid var(--line); }
+  tbody th, td { border: 0; padding: 0; }
+  tbody th { font-weight: 700; }
+
+  .talk { margin-top: 1.4rem; }
+  .you { margin-right: 0; }
+  .reply { padding: 1.2rem 1.15rem 1.1rem; }
+  .ids .sheet { font-size: 0.8125rem; line-height: 1.5rem; transform: rotateX(18deg) rotateY(-12deg); width: 91%; }
+  .ids ol { padding-inline: 0.3rem; }
+  .well { padding: 0.7rem 0.8rem; }
+  .well .key { padding-inline: 1.1rem; }
+  .set label { padding: 0.7rem 0; }
+  .cards { grid-template-columns: 1fr; gap: 1.8rem; margin-inline: 8px 0; }
+  .card header { min-height: 0; }
+  .card label { padding: 0.8rem 0; }
+  .go .key { width: 100%; text-align: center; white-space: normal; padding-inline: 0.8rem; font-size: 1.0625rem; }
+  .cmd { font-size: 0.9rem; }
+  .bottom pre { font-size: 0.8125rem; }
+}
