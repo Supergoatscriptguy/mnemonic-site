@@ -1,0 +1,205 @@
+---
+// one page that shows a new look for the whole site: bytes as solid blocks. everything it
+// needs is in src/mock/b
+import '../../mock/b/look.css'
+import { links, menu } from '../../data/site.js'
+import { models } from '../../chat/models.js'
+import { samples } from '../../data/samples.json'
+import Listing from '../../mock/b/Listing.astro'
+import Readout from '../../mock/b/Readout.astro'
+import Scene from '../../mock/b/Scene.astro'
+import StackFigure from '../../mock/b/StackFigure.astro'
+import Tower from '../../mock/b/Tower.astro'
+import Wall from '../../mock/b/Wall.astro'
+
+const sizes = [
+  { name: '126M', layers: 16, width: 768, about: 'The first version. Quick and small, and wrong more often.', trained: '5 billion tokens in 19.3 hours', loss: '3.101', speed: '540' },
+  { name: '300M', layers: 24, width: 1024, about: 'Fine for small talk and short explanations.', trained: '10 billion tokens in 90.4 hours', loss: '2.841', speed: '220' },
+  { name: '755M', layers: 28, width: 1536, about: 'The best answers, but a big download, and it writes less than half as fast.', trained: '15 billion tokens in 8.3 days', loss: '2.633', speed: '85' },
+].map(m => ({ ...m, files: models.filter(f => f.model === m.name) }))
+const mb = f => Math.round(f.bytes / 1e6)
+const sky = samples.find(s => s.q === 'Why is the sky blue?')
+const reply = sky['755M']
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mnemonic, look b: bytes as solid blocks</title>
+    <meta name="robots" content="noindex" />
+    <script is:inline>
+      document.documentElement.classList.add('js')
+      try { const t = localStorage.getItem('theme'); if (t) document.documentElement.dataset.theme = t } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the text</a>
+    <header class="rail">
+      <div class="wrap">
+        <a class="name" href="/mock/b">Mnemonic</a>
+        <nav aria-label="Main">
+          {menu.map(([href, name]) => <a class:list={['key', { act: name === 'Chat' }]} href={href}>{name}</a>)}
+          <a class="key" href={links.github}>GitHub</a>
+        </nav>
+        <button class="key" type="button" id="theme"><span class="to-light">Light</span><span class="to-dark">Dark</span></button>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="open wrap">
+        <div class="pitch">
+          <h1>Mnemonic</h1>
+          <p class="sub">A chat model I wrote in assembly</p>
+          <p class="lead">
+            A small language model that I wrote by hand in x86-64 assembly and in PTX, the assembly language of NVIDIA’s
+            GPUs. From reading the training data to the program you chat with, there’s no C in it, no Python and no CUDA
+            toolkit.
+          </p>
+          <p class="do">
+            <a class="key act big" href="/chat">Chat with it</a>
+            <span class="muted">Runs in your browser, nothing downloads until you say so.</span>
+          </p>
+        </div>
+        <Scene />
+        <Scene small />
+        <Readout />
+        <p class="under muted">
+          The first program of the project, <a href="#chapter">test/hello.asm</a>, byte by byte as NASM assembles it, and the
+          text it prints. The holes are addresses, which the linker fills in.
+        </p>
+      </section>
+
+      <section class="wrap models" id="models">
+        <h2>Three models, one graphics card</h2>
+        <p class="text">
+          Drawn to scale: a plate for each layer, as wide as the list of numbers that goes through it. A square on top is 128 of them.
+          I trained them at home, on an RTX 5070 Ti with&nbsp;16&nbsp;GB.
+        </p>
+        <ul class="three">
+          {sizes.map(m => (
+            <li>
+              <Tower {...m} />
+              <h3><a href={`/chat?model=${m.files[0].id}`}>{m.name}</a></h3>
+              <p class="dims">{m.layers} layers of {m.width.toLocaleString('en-US')}</p>
+              <dl>
+                <dt>Trained on</dt><dd>{m.trained}</dd>
+                <dt>Validation loss</dt><dd>{m.loss}</dd>
+                <dt>Tokens a second on my CPU, int8</dt><dd>{m.speed}</dd>
+              </dl>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <article class="wrap chapter" id="chapter">
+        <p class="path"><a href="/chapters">Chapters</a></p>
+        <h1>The toolchain</h1>
+        <p class="lead">
+          How I set up an assembler, a linker, a build script and a debugger on Windows, and got a 3 KB hello world running
+          with no C runtime behind it.
+        </p>
+
+        <h2>Hello world with no C runtime</h2>
+        <p>
+          A C program doesn’t really start at <code>main</code>. The C runtime’s startup code runs first and calls
+          <code>main</code> once it has set things up. Without it, the linker’s <code>/entry:start</code> option makes my label
+          <code>start</code> the first instruction the program runs, and <code>/nodefaultlib</code> stops the linker from
+          pulling in any C library. Everything the program does after that is a call into kernel32:
+        </p>
+        <Listing file="test/hello.asm" from={18} to={32}>The program ends with <code>ExitProcess</code> because there is nothing to return to.</Listing>
+        <aside class="note">
+          Writing a 32-bit register zeroes the top half of the 64-bit one, so <code>mov ecx, eax</code> is a free zero-extend.
+          Writing an 8-bit or 16-bit register doesn’t do that.
+        </aside>
+        <p>
+          <code>GetStdHandle</code> returns the console’s output handle in <code>rax</code>. <code>WriteFile</code> takes five
+          arguments: the handle, the text, its length, a pointer where it stores how many bytes it wrote, and a null pointer
+          for overlapped I/O. The first four go in <code>rcx</code>, <code>rdx</code>, <code>r8</code> and <code>r9</code>, and
+          the fifth goes on the stack at <code>[rsp+32]</code>. The finished <code>hello.exe</code> was 3 KB.
+        </p>
+        <figure class="drawing">
+          <StackFigure />
+          <StackFigure small />
+          <figcaption>The stack at the call to WriteFile in hello.asm. Each slab is 8 bytes and the higher addresses are on top.</figcaption>
+        </figure>
+
+        <h2>The tools</h2>
+        <p>To build any of it yourself you need Windows 10 or 11 on x64 and these:</p>
+        <table>
+          <thead><tr><th>What</th><th>Where the build looks for it</th></tr></thead>
+          <tbody>
+            <tr><td><a href="https://www.nasm.us">NASM</a></td><td><code>%LOCALAPPDATA%\bin\NASM\</code></td></tr>
+            <tr><td>The MSVC linker, from the Visual Studio Build Tools</td><td>wherever they are, vswhere finds them</td></tr>
+            <tr><td>The Windows SDK, for <code>kernel32.lib</code></td><td>version 10.0.26100.0, change the <code>SDKLIB</code> line in <code>build.bat</code> if yours is different</td></tr>
+          </tbody>
+        </table>
+      </article>
+
+      <section class="wrap chat" id="chat">
+        <h1>Chat with Mnemonic</h1>
+        <div class="turn you"><b>You</b><p class="plate">{sky.q}</p></div>
+        <div class="turn">
+          <b>Mnemonic</b>
+          <div class="words">{reply.text.split('\n').map(p => <p>{p}</p>)}</div>
+          <p class="rate">
+            <span class="laid" aria-hidden="true">{Array.from({ length: reply.tokens }, () => <i></i>)}</span>
+            <span><b>{reply.tokens} tokens</b>, {Math.round(reply.toks)} a second. 755M, int8.</span>
+          </p>
+        </div>
+        <form class="ask plate" onsubmit="return false">
+          <label class="vh" for="say">Your message</label>
+          <textarea id="say" rows="2" placeholder="Write a message"></textarea>
+          <button class="key act big" type="submit">Send</button>
+          <p class="muted">Enter sends, Shift+Enter makes a new line, Escape stops the reply.</p>
+        </form>
+
+        <h2>Pick a model to continue</h2>
+        <p class="text">
+          Each comes in two versions. The smaller one keeps its weights in 4 bits instead of 8, so it’s a quicker download and
+          its answers are slightly worse. A slab is as thick as its download, with a line for every 100 MB.
+        </p>
+        <form class="pick">
+          {[...sizes].map(m => (
+            <div class="card" role="group" aria-label={m.name}>
+              <div class="face">
+                <p class="big-name" aria-hidden="true">{m.name}</p>
+                <p>{m.about}</p>
+                <div class="two">
+                  {m.files.map(f => (
+                    <label class="key">
+                      <input type="radio" name="model" value={f.id} checked={f.id === '300m-int8'} class={f.weights} />
+                      <span>{f.weights === 'int8' ? 'Better' : 'Smaller'}<b>{mb(f)} MB</b></span>
+                    </label>
+                  ))}
+                </div>
+                <p class="muted mem">{m.files.map(f => <span class={f.weights}>{f.weights}, {f.memoryMB} MB of memory</span>)}</p>
+              </div>
+              <div class="thick" style={`--int8:${mb(m.files[0]) / 10}px;--int4:${mb(m.files[1]) / 10}px`}></div>
+            </div>
+          ))}
+          <p class="go"><button class="key act big" type="submit">Download and start</button></p>
+        </form>
+      </section>
+    </main>
+
+    <footer>
+      <p class="wrap">
+        Made by Supergoatscriptguy. The source is on <a href={links.github}>GitHub</a>, the models are on
+        <a href={links.huggingface}>Hugging Face</a> and <a href={links.ollama}>Ollama</a>.
+        <span class="muted">Below, the start of engine.wasm, the engine of the chat page. Each block is a byte and as tall as its value.</span>
+      </p>
+      <Wall />
+    </footer>
+
+    <script>
+      import '../../mock/b/step.js'
+      document.getElementById('theme')!.addEventListener('click', () => {
+        const root = document.documentElement
+        const now = root.dataset.theme ?? (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')
+        root.dataset.theme = now === 'dark' ? 'light' : 'dark'
+        try { localStorage.setItem('theme', root.dataset.theme) } catch {}
+      })
+    </script>
+  </body>
+</html>

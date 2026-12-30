@@ -1,0 +1,32 @@
+---
+// the instruction under the pointer, taken apart. all eleven are in the page, on top of each
+// other, and the longest one shows until somebody picks another, so it works as the legend
+import Bytes from './Bytes.astro'
+import { code } from './listing.js'
+import { explain, kinds } from './explain.js'
+const ins = code.filter(l => l.bytes.length)
+---
+<div class="readout plate" id="readout">
+  <div class="reads" aria-live="polite">
+    {ins.map((l, i) => {
+      let k = 0
+      return (
+        <div class:list={['read', { on: i === 7 }]} data-row={i}>
+          <p class="asm"><span class="muted">{l.addr.slice(-2)}</span> {l.src.split(';')[0].trim()}</p>
+          <dl>
+            {explain[i].parts.map(([n, kind, says]) => {
+              const bytes = l.bytes.slice(k, k += n)
+              if (bytes.some(b => b.kind !== kind)) throw new Error(`row ${i}: ${kind} doesn't match the listing`)
+              return <><dt><Bytes bytes={bytes} /></dt><dd><b>{kinds[kind]}{kind === 'modrm' && n > 1 && ' and SIB'}</b> {says}</dd></>
+            })}
+          </dl>
+          <p class="why">{explain[i].why}</p>
+        </div>
+      )
+    })}
+  </div>
+  <p class="keys">
+    <button type="button" class="key act" id="step">Step</button>
+    <button type="button" class="key" id="run">Run it</button>
+  </p>
+</div>

@@ -1,0 +1,23 @@
+---
+// a listing as a slab. the bytes nasm made of each line stand in front of it, and the
+// caption is on the slab's front edge
+import Bytes from './Bytes.astro'
+import { code } from './listing.js'
+import excerpts from '../../data/excerpts.json'
+import { links } from '../../data/site.js'
+const { file, from, to } = Astro.props
+const lines = code.filter(l => l.no >= from && l.no <= to)
+
+const word = /("[^"]*")|\b(r(?:[abcd]x|[sd]i|[sb]p|\d+d?|ip)|e(?:[abcd]x|[sd]i|[sb]p)|[xy]mm\d+)\b|\b(qword|dword|word|byte)\b|(-?\b\d\w*\b)/g
+function paint(src) {
+  const [body, note] = src.split(/(?=;)/), label = /^[.\w]+:/.exec(body)?.[0]
+  if (label) return `<b>${label}</b>${body.slice(label.length)}`
+  const [, pad, op, rest] = /^(\s*)(\S*)(.*)$/.exec(body)
+  const args = rest.replace(word, (m, str, reg, size) => `<span class="${reg ? 'reg' : size ? 'size' : 'num'}">${m}</span>`)
+  return `${pad}<span class="op">${op}</span>${args}${note ? `<span class="note-">${note}</span>` : ''}`
+}
+---
+<figure class="listing plate">
+  <pre tabindex="0"><code>{lines.map(l => <span class="line"><span class="addr" aria-hidden="true">{l.addr.slice(-4)}</span><Bytes bytes={l.bytes} /><span class="src" set:html={paint(l.src) + '\n'} /></span>)}</code></pre>
+  <figcaption><a href={`${links.github}/blob/${excerpts.commit}/${file}#L${from}-L${to}`}>{file}</a>, lines {from} to {to}. <slot /></figcaption>
+</figure>

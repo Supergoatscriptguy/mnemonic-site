@@ -1,0 +1,24 @@
+---
+// a model as the stack of layers it is, to scale: one plate for each layer, as wide as the
+// numbers that go through it. a square on top is 128 of them
+import { camera } from './iso.js'
+const { name, layers, width } = Astro.props
+const cam = camera({ u: 20, turn: 40, tilt: 30, cast: [0.5, 0.2] })
+const s = width / 128, t = 0.36, gap = 0.07, h = layers * t
+const plates = Array.from({ length: layers }, (_, i) => i * t)
+const cells = Array.from({ length: s - 1 }, (_, i) => i + 1)
+const shadow = cam.shadow(0, 0, s, s, h)
+const at = 0.5 * s
+cam.shadow(0, 0, s, s, h), cam.top(0, 0, h, s, s), cam.front(0, s, 0, s, h)
+---
+<svg class="tower" viewBox={cam.view(4, 6, 4, 8)} style={`--w:${Math.round(cam.box.x1 - cam.box.x0 + 8)}`} aria-hidden="true">
+  <path class="cast" d={shadow} />
+  <path class="seam" d={cam.front(0, s, 0, s, h) + cam.end(0, 0, 0, s, h)} />
+  <path class="f" d={plates.map(z => cam.front(0, s, z + gap, s, t - gap)).join('')} />
+  <path class="e" d={plates.map(z => cam.end(0, 0, z + gap, s, t - gap)).join('')} />
+  <path class="cells" d={cells.map(k => cam.line([k, s, h], [k, s, 0]) + cam.line([0, k, h], [0, k, 0])).join('')} />
+  <path class="t" d={cam.top(0, 0, h, s, s)} />
+  <path class="cells" d={cells.map(k => cam.line([k, 0, h], [k, s, h]) + cam.line([0, k, h], [s, k, h])).join('')} />
+  <path class="edge" d={cam.edge(0, 0, h, s, s)} />
+  <text font-size={s * 20 * 0.3} text-anchor="middle" transform={cam.on('top', at, at + s * 0.11, h)}>{name}</text>
+</svg>

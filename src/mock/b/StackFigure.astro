@@ -1,0 +1,63 @@
+---
+// the stack at call WriteFile in hello.asm, as a stack: seven slabs of eight bytes
+import { camera } from './iso.js'
+const { small = false } = Astro.props
+const cam = camera(small ? { u: 25, turn: 16, tilt: 30, cast: [0.2, 0.25] } : { u: 42, turn: 27, tilt: 30, cast: [0.3, 0.32] })
+const w = 8, d = 2.7, h = small ? 1.28 : 1.02, gap = 0.16
+const rows = [
+  ['prefix', 'return address', 'rsp+40'],
+  ['imm', '5th argument, 0', 'rsp+32'],
+  ['disp', 'room for r9', 'rsp+24'],
+  ['disp', 'room for r8', 'rsp+16'],
+  ['disp', 'room for rdx', 'rsp+8'],
+  ['disp', 'room for rcx', 'rsp'],
+  ['prefix', 'return address', ''],
+].map(([kind, what, adr], i) => ({ kind, what, adr, z: (6 - i) * (h + gap) + (i < 6 ? 0.34 : 0) }))
+const cut = rows[5].z - 0.25           // where rsp points at the call
+const out = 0.75
+const size = small ? 14.5 : 18
+cam.top(0, 0, rows[0].z + h, w, d), cam.top(-out, -out, cut, w + 2 * out, d + 2 * out), cam.front(0, d, 0, w, h)
+const side = z => cam.at(w, d, z)
+const label = (i, dy = 0) => { const [x, y] = side(rows[i].z + h / 2); return { x: Math.round(x) + 40, y: Math.round(y) + dy } }
+const edge = cam.at(w + out, d + out, cut)
+const from = side(rows[1].z + h - 0.1), to = side(rows[5].z + 0.1)
+if (!small) cam.at(w + 7, d, 3)
+const view = cam.view(small ? 38 : 70, 6, 0, small ? 20 : 14)
+---
+<svg class:list={['stack', small ? 'small' : 'big']} viewBox={view} style={`--w:${view.split(' ')[2]}`} role="img"
+  aria-label="Seven 8-byte slabs in a stack. On top the return address that start was entered with. Under it the five that sub rsp, 40 makes: the fifth argument at rsp plus 32, and 32 bytes of shadow space with room for r9, r8, rdx and rcx. Under those lies the plane where rsp is at the call, a multiple of 16. The lowest slab is the return address that the call pushes.">
+  <path class="cast" d={cam.shadow(0, 0, w, d, rows[0].z + h)} />
+  {[...rows].reverse().map((r, k) => (
+    <>
+      {k === 1 && (
+        <g class="level modrm">
+          <path class="f" d={cam.front(-out, d + out, cut - 0.1, w + 2 * out, 0.1)} />
+          <path class="e" d={cam.end(-out, -out, cut - 0.1, d + 2 * out, 0.1)} />
+          <path class="t" d={cam.top(-out, -out, cut, w + 2 * out, d + 2 * out)} />
+          <text font-size={size * 0.9} transform={cam.on('top', w - 0.6, d + out - 0.16, cut)}>rsp</text>
+        </g>
+      )}
+      <g class={r.kind}>
+        <path class="f" d={cam.front(0, d, r.z, w, h)} />
+        <path class="e" d={cam.end(0, 0, r.z, d, h)} />
+        <path class="t" d={cam.top(0, 0, r.z + h, w, d)} />
+        <path class="ticks" d={[1, 2, 3, 4, 5, 6, 7].map(a => cam.line([a, d, r.z + h], [a, d, r.z + h - 0.2]) + cam.line([a, 0, r.z + h], [a, d, r.z + h])).join('')} />
+        <path class="edge" d={cam.edge(0, 0, r.z + h, w, d)} />
+        <text font-size={size} transform={cam.on('front', 0.35, d, r.z + h * 0.24)}>{r.what}</text>
+        
+      </g>
+    </>
+  ))}
+  {rows.map(r => r.adr && <text class="adr" font-size={small ? 12.5 : 14} text-anchor="end" x={Math.round(cam.at(0, 0)[0]) - (small ? 7 : 14)} y={Math.round(cam.at(0, 0, r.z + h / 2)[1]) + 5}>{small ? r.adr.replace('rsp', '') || '+0' : r.adr}</text>)}
+  {!small && (
+    <g class="flat">
+      <path class="wire" d={`M${from.map(Math.round).join(' ')}h14V${Math.round(to[1])}h-14`} />
+      <text {...label(1, 6)} class="m">sub rsp, 40</text>
+      <text {...label(3, 0)}>32 bytes of shadow space,</text>
+      <text {...label(3, 22)}>which WriteFile may use</text>
+      <text {...label(3, 44)}>as it likes</text>
+      <text x={from[0] + 40} y={Math.round(edge[1]) - 24} class="b">rsp at the call,</text>
+      <text x={from[0] + 40} y={Math.round(edge[1]) - 4} class="b">a multiple of 16</text>
+    </g>
+  )}
+</svg>

@@ -1,0 +1,25 @@
+---
+// the start of engine.wasm, the engine of the chat page, as a wall at the end of a
+// page. a block is as tall as its value
+import { readFileSync } from 'node:fs'
+import { camera } from './iso.js'
+const { cols = 34, rows = 7 } = Astro.props
+const bytes = readFileSync('public/engine.wasm').subarray(0, cols * rows)
+const cam = camera({ u: 42, turn: 5, tilt: 34 })
+const g = 0.03
+const all = [...bytes].map((v, i) => ({ v, a: i % cols, b: Math.floor(i / cols), h: 0.12 + (v / 255) * 1.9 }))
+const back = all.map((x, i) => ({ ...x, prev: x.a ? all[i - 1].h : 0 })).sort((x, y) => x.b - y.b || y.a - x.a)
+back.forEach(x => cam.at(x.a, x.b, x.h))
+// cut where the corner on the right would show the ground behind it
+const [left, y] = cam.at(0, 0, 2), [right] = cam.at(cols, 0), [, low] = cam.at(cols, rows)
+const view = [left + rows * 4, cam.box.y0 - 6, right - left - rows * 4, low - cam.box.y0].map(Math.round).join(' ')
+---
+<svg class="wall" viewBox={view} aria-hidden="true" preserveAspectRatio="xMidYMin slice">
+  {back.map(x => (
+    <g>
+      <path class="f" d={cam.front(x.a + g, x.b + 1, 0, 1 - 2 * g, x.h)} />
+      {x.h > x.prev && <path class="e" d={cam.end(x.a + g, x.b, x.prev, 1, x.h - x.prev)} />}
+      <path class="t" d={cam.top(x.a + g, x.b, x.h, 1 - 2 * g, 1)} />
+    </g>
+  ))}
+</svg>

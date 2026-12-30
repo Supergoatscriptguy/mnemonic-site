@@ -1,0 +1,475 @@
+@import '@fontsource-variable/atkinson-hyperlegible-next';
+@import '@fontsource-variable/martian-mono/wdth.css';
+
+/* everything on a page is solid, flat or sunk. solid things stand on the ground: they have a
+   front, throw a shadow and can be pressed. flat is what you read. sunk is where you type.
+   the parts of an instruction give the colors their jobs: an opcode does something, modrm and
+   displacement say where, an immediate is a value, a prefix changes what comes after it */
+
+:root {
+  --ground: #23272f;
+  --groove: #171a20;
+  --groove-lit: #353c48;
+  --ink: #efebe2;
+  --muted: #bac0cb;
+  --plate: #3d4553;
+  --plate-lit: #687388;
+  --plate-front: #2a303a;
+  --plate-front-ink: #d5d8de;
+  --key: #525c6c;
+  --key-lit: #6d788d;
+  --key-front: #20252c;
+  --sunk: #181b21;
+  --sunk-shade: #0b0d10;
+  --shade: rgb(7 8 11 / 0.5);
+  --title: #f4eddd;
+  --title-front: #9b9283;
+  --cast: 0.62;            /* how dark a shadow is in a drawing */
+  --cast-ink: #07080a;
+  --seam: #14171c;
+ 
+  --hole: #101217;
+  --hole-dark: #090a0d;
+  --hole-back: #0c0e12;
+  --hole-side: #434b5a;
+
+  --wall-t: #4d5666;  --wall-e: #667085; --wall-f: #313844;
+
+  --op: #ff7a48;     --op-e: #ee5d29;     --op-f: #a83a14;    --op-ink: #ffa37e;
+  --modrm: #6f99ff;  --modrm-e: #4f7bf0;  --modrm-f: #2c4ca3; --modrm-ink: #9dbaff;
+  --disp: #c0d2ff;   --disp-e: #a1b9f5;   --disp-f: #657cb6;
+  --imm: #f4eddd;    --imm-e: #ddd4c1;    --imm-f: #9b9283;   --imm-ink: #f4eddd;
+  --pre: #8d97a9;    --pre-e: #737d90;    --pre-f: #485060;   --pre-ink: #b0b6c2;
+  --cut: #14110f;    /* what's engraved in a colored block */
+  color-scheme: dark;
+
+  --text: 'Atkinson Hyperlegible Next Variable', 'Segoe UI', system-ui, sans-serif;
+  --mono: 'Martian Mono Variable', ui-monospace, Consolas, monospace;
+  --measure: 41rem;
+  --edge: 1.75rem;
+}
+
+:root[data-theme='light'] {
+  --ground: #cdd1d7;
+  --groove: #a5abb6;
+  --groove-lit: #e6e9ed;
+  --ink: #15181d;
+  --muted: #434a56;
+  --plate: #e4e7eb;
+  --plate-lit: #ffffff;
+  --plate-front: #9aa1ae;
+  --plate-front-ink: #101318;
+  --key: #c6cbd3;
+  --key-lit: #f6f7f9;
+  --key-front: #7d8593;
+  --sunk: #f7f8f9;
+  --sunk-shade: #8d95a3;
+  --shade: rgb(30 36 48 / 0.32);
+  --title: #20242c;
+  --title-front: #858d9b;
+  --cast: 0.3;
+  --cast-ink: #1a2030;
+  --seam: #636b79;
+  --hole: #4b525e;
+  --hole-dark: #363c47;
+  --hole-back: #3d434e;
+  --hole-side: #a9b0bc;
+  --wall-t: #b4bac5;
+  --wall-e: #e2e5e9;
+  --wall-f: #858d9b;
+  --op-ink: #9c2f08;
+  --modrm-ink: #1c3f9f;
+  --imm-ink: #15181d;
+  --pre-ink: #434a56;
+  --imm: #fffdf6; --imm-e: #ebe6d8; --imm-f: #a09a8b;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --ground: #cdd1d7;
+    --groove: #a5abb6;
+    --groove-lit: #e6e9ed;
+    --ink: #15181d;
+    --muted: #434a56;
+    --plate: #e4e7eb;
+    --plate-lit: #ffffff;
+    --plate-front: #9aa1ae;
+    --plate-front-ink: #101318;
+    --key: #c6cbd3;
+    --key-lit: #f6f7f9;
+    --key-front: #7d8593;
+    --sunk: #f7f8f9;
+    --sunk-shade: #8d95a3;
+    --shade: rgb(30 36 48 / 0.32);
+    --title: #20242c;
+    --title-front: #858d9b;
+    --cast: 0.3;
+    --cast-ink: #1a2030;
+    --seam: #636b79;
+    --hole: #4b525e;
+    --hole-dark: #363c47;
+    --hole-back: #3d434e;
+    --hole-side: #a9b0bc;
+    --wall-t: #b4bac5;
+    --wall-e: #e2e5e9;
+    --wall-f: #858d9b;
+    --op-ink: #9c2f08;
+    --modrm-ink: #1c3f9f;
+    --imm-ink: #15181d;
+    --pre-ink: #434a56;
+    --imm: #fffdf6; --imm-e: #ebe6d8; --imm-f: #a09a8b;
+    color-scheme: light;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box }
+html { text-size-adjust: 100% }
+p, li, dd, figcaption { text-wrap: pretty }
+html { overflow-x: clip }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 400 1.125rem/1.62 var(--text);
+  overflow-wrap: break-word;
+  overflow-x: clip;
+}
+.wrap { max-width: calc(78rem + 2 * var(--edge)); margin-inline: auto; padding-inline: var(--edge) }
+p { margin: 0 0 1.25rem }
+a { color: inherit; text-decoration: underline 2px var(--op); text-underline-offset: 0.18em }
+a:hover { text-decoration-thickness: 4px }
+:focus-visible { outline: 3px solid var(--modrm); outline-offset: 3px }
+::selection { background: var(--modrm); color: var(--cut) }
+.muted { color: var(--muted) }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+.skip { position: absolute; left: -100vw }
+.skip:focus { left: 1rem; top: 1rem; z-index: 9; background: var(--plate); padding: 0.6rem 1rem }
+
+h1, h2, h3, .name, .sub { font-family: var(--mono); font-stretch: 112%; font-weight: 800; line-height: 1.12; letter-spacing: -0.045em; text-wrap: balance }
+h1 { font-size: 3rem; margin: 0 0 1.4rem }
+h2 { font-size: 1.625rem; margin: 4rem 0 1.1rem; line-height: 1.25 }
+.lead { font-size: 1.3125rem; line-height: 1.5 }
+code { font: 450 0.845em var(--mono); font-stretch: 80%; letter-spacing: -0.01em }
+.text, .chapter > p, .chapter > .lead { max-width: var(--measure) }
+
+/* a slab: --d is how thick it is. seen straight on from above, so only its front shows */
+.plate, .key {
+  --d: 12px;
+  background: var(--plate);
+  border-radius: 3px;
+  box-shadow:
+    inset 0 -1px 0 var(--plate-lit),
+    0 var(--d) 0 var(--plate-front),
+    calc(var(--d) * 0.8) calc(var(--d) * 1.75) calc(var(--d) * 0.6) var(--shade);
+  margin-bottom: 12px;
+}
+
+/* a key goes down as far as it is thick */
+.key {
+  --plate: var(--key);
+  --plate-lit: var(--key-lit);
+  --plate-front: var(--key-front);
+  --d: 6px;
+  margin-bottom: 6px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.35rem 1rem;
+  border: 0;
+  color: var(--ink);
+  font: 600 1rem/1.2 var(--text);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 90ms, box-shadow 90ms;
+}
+.key:hover { background: var(--plate-lit) }
+.key:active { --d: 1px; transform: translateY(5px) }
+.act { --plate: var(--op); --plate-lit: #ffb08e; --plate-front: var(--op-f); color: var(--cut) }
+.big { --d: 9px; margin-bottom: 9px; min-height: 3.25rem; padding-inline: 1.6rem; font-size: 1.1875rem; font-weight: 700 }
+.big:active { --d: 1px; transform: translateY(8px) }
+
+/* the header */
+.rail {
+  background: var(--plate);
+  box-shadow: inset 0 -1px 0 var(--plate-lit), 0 10px 0 var(--plate-front), 0 20px 14px var(--shade);
+  position: relative;
+  z-index: 2;
+}
+.rail .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.5rem; padding-block: 0.65rem 0.75rem }
+.rail .name { font-size: 1.25rem; text-decoration: none; padding-block: 0.6rem }
+.rail nav { display: flex; gap: 0.5rem; margin-left: auto }
+.rail .key { --shade: transparent; --d: 5px; min-height: 2.75rem; padding-inline: 0.95rem }
+.rail .act { --plate-front: var(--op-f) }
+.to-dark, [data-theme='light'] .to-light { display: none }
+[data-theme='light'] .to-dark { display: inline }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) .to-light { display: none }
+  :root:not([data-theme]) .to-dark { display: inline }
+}
+
+/* the opening */
+.open { position: relative; padding-block: 4.5rem 3rem }
+.pitch { max-width: 28rem; position: relative; z-index: 1 }
+/* the title of a page is solid too */
+h1 {
+  --s: var(--title-front);
+  color: var(--title);
+  will-change: transform;   /* plain gray edges, not the colored ones windows gives to text */
+  text-shadow: 0 1px var(--s), 0 2px var(--s), 0 3px var(--s), 0 4px var(--s), 0 5px var(--s), 0.12em 0.2em 0.08em var(--shade);
+}
+.pitch h1 {
+  font-size: 4.9rem;
+  letter-spacing: -0.07em;
+  margin-bottom: 1.5rem;
+  text-shadow: 0 1px var(--s), 0 2px var(--s), 0 3px var(--s), 0 4px var(--s), 0 5px var(--s), 0 6px var(--s), 0 7px var(--s), 0 8px var(--s), 0 9px var(--s), 0.12em 0.23em 0.08em var(--shade);
+}
+.sub { font-size: 1.25rem; line-height: 1.35; letter-spacing: -0.05em; margin-bottom: 1.8rem }
+.do { display: flex; align-items: center; gap: 1.2rem; margin-top: 2rem }
+.do .muted { font-size: 1rem; line-height: 1.35; max-width: 13.5rem }
+.under { font-size: 1rem; line-height: 1.5; max-width: 30rem }
+
+/* the scene. a block's kind sets the color of its top, its end and its front */
+.opcode { --t: var(--op); --e: var(--op-e); --f: var(--op-f) }
+.modrm { --t: var(--modrm); --e: var(--modrm-e); --f: var(--modrm-f) }
+.disp { --t: var(--disp); --e: var(--disp-e); --f: var(--disp-f) }
+.imm { --t: var(--imm); --e: var(--imm-e); --f: var(--imm-f) }
+.prefix { --t: var(--pre); --e: var(--pre-e); --f: var(--pre-f) }
+svg { display: block; font-family: var(--mono); overflow: visible }
+svg .t { fill: var(--t) }
+svg .e { fill: var(--e) }
+svg .f { fill: var(--f) }
+svg .edge { fill: none; stroke: #fff; stroke-opacity: 0.45 }
+svg .onto { fill: #000; opacity: 0.25 }
+svg text { fill: var(--cut); font-weight: 600 }
+.scene .casts, .rip .cast { opacity: var(--cast) }
+.cast { fill: var(--cast-ink) }
+.scene .reach { fill: transparent }
+svg .on-ground { fill: var(--ink); font-weight: 500; font-stretch: 87% }
+svg .addr { fill: var(--muted); font-weight: 400 }
+svg .mark { font-weight: 700 }
+.floor { fill: var(--hole) }
+.dark { fill: var(--hole-dark) }
+.back { fill: var(--hole-back) }
+.side { fill: var(--hole-side) }
+.ribs { fill: none; stroke: var(--hole-side); stroke-opacity: 0.4; stroke-width: 1.5 }
+.lip { fill: none; stroke: var(--disp); stroke-width: 1.5; stroke-opacity: 0.8 }
+.scene .ch { font-weight: 800 }
+.scene .hx { fill: #2a251e; font-weight: 500 }
+.small { display: none }
+
+.row { cursor: pointer }
+.solid, .cast, .rip, .say { transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1) }
+.row.on .solid { transform: translateY(-12px) }
+.cast.on { transform: translate(var(--push)) }
+.row.on .says, .row.on .addr { fill: var(--op-ink) }
+.row.on .says { font-weight: 700 }
+
+/* when the page opens the blocks are set down, in the order they are in memory */
+@media (prefers-reduced-motion: no-preference) {
+  .js .scene:not(.done) .solid { animation: land 0.5s calc(var(--i) * 55ms) cubic-bezier(0.3, 0.9, 0.4, 1) backwards }
+  .js .scene:not(.done) .say:not(.cast) { animation: land 0.45s calc(700ms + var(--i) * 14ms) cubic-bezier(0.3, 0.9, 0.4, 1) backwards }
+  .js .scene:not(.done) .cast { animation: fade 0.5s calc(var(--i) * 55ms) backwards }
+  .js .scene:not(.done) .cast.say { animation-delay: calc(700ms + var(--i) * 14ms) }
+  .print .say:not(.cast) { animation: up 0.5s calc(var(--i) * 26ms) }
+  @keyframes land { from { transform: translateY(-80px); opacity: 0 } }
+  @keyframes fade { from { opacity: 0 } }
+  @keyframes up { 35% { transform: translateY(-22px) } }
+}
+
+/* the panel that takes an instruction apart */
+.readout { padding: 1.1rem 1.4rem 1.3rem; position: relative; z-index: 1; width: 27rem }
+.reads { display: grid }
+.read { grid-area: 1 / 1; visibility: hidden }
+.read.on { visibility: visible }
+.asm { font: 700 1.0625rem/1.4 var(--mono); font-stretch: 87%; margin: 0 0 0.8rem }
+.asm .muted { font-weight: 400 }
+.read dl { display: grid; grid-template-columns: auto 1fr; gap: 0.55rem 0.9rem; margin: 0; font-size: 1rem; line-height: 1.3; align-items: center }
+.read dd { margin: 0 }
+.why { font-size: 1rem; line-height: 1.4; margin: 0.9rem 0 0; color: var(--muted) }
+.keys { display: flex; gap: 0.7rem; margin: 1.1rem 0 0 }
+
+.bytes { display: inline-flex; gap: 2px; vertical-align: middle }
+.bytes i {
+  background: var(--t);
+  box-shadow: 0 4px 0 var(--f), inset 0 -1px 0 rgb(255 255 255 / 0.35);
+  color: var(--cut);
+  font: 600 0.75rem/1.5 var(--mono);
+  font-stretch: 87%;
+  width: 1.6rem;
+  text-align: center;
+  margin-bottom: 4px;
+}
+.bytes .hole { background: var(--hole); color: #cfdcff; box-shadow: inset 0 4px 0 var(--hole-dark); margin: 2px 0; font-weight: 400 }
+
+/* the models */
+.three { list-style: none; margin: 1.5rem 0 0; padding: 0; display: grid; grid-template-columns: 3fr 3.6fr 4.6fr; column-gap: 2.5rem; align-items: end }
+.tower { width: calc(var(--w) * 1px); max-width: 100%; margin-bottom: 1.6rem }
+.tower .cast { opacity: var(--cast) }
+.tower .seam { fill: #2a2520 }
+.tower .t { fill: var(--imm) }
+.tower .e { fill: var(--imm-e) }
+.tower .f { fill: var(--imm-f) }
+.tower .cells { fill: none; stroke: #2a2520; stroke-opacity: 0.22 }
+.tower text { font-weight: 800; font-stretch: 112%; letter-spacing: -0.05em }
+.three h3 { font-size: 1.625rem; margin: 0 }
+.dims { margin: 0 0 0.9rem }
+.three dl { margin: 0; font-size: 1rem; line-height: 1.35; display: grid; gap: 0.1rem }
+.three dt { color: var(--muted); margin-top: 0.45rem }
+.three dd { margin: 0; font-weight: 700 }
+
+/* a chapter: flat text, and the figures are the solid things on the page */
+.chapter { position: relative; margin-top: 8rem }
+.path { font-size: 1rem; margin-bottom: 0.8rem }
+.listing { --d: 0px; margin: 2rem 0 4.2rem; padding: 0; box-shadow: 1.2rem 2rem 1.2rem var(--shade), inset 0 -1px 0 var(--plate-lit) }
+.listing pre { margin: 0; padding: 1.1rem 1.4rem 1.2rem; overflow-x: auto; font: 450 0.9375rem/1.625rem var(--mono); font-stretch: 78% }
+.listing pre code { font: inherit; letter-spacing: 0 }
+.line { display: grid; grid-template-columns: 3.6rem 15.8rem max-content; align-items: center; min-height: 1.625rem }
+.line .addr { color: var(--muted); user-select: none }
+.line .bytes { user-select: none; gap: 1px }
+.line .bytes i { font-size: 0.6875rem; line-height: 1rem; width: 1.5rem; margin-bottom: 3px; box-shadow: 0 3px 0 var(--f), inset 0 -1px 0 rgb(255 255 255 / 0.35) }
+.line .hole { margin: 1px 0 2px !important; box-shadow: inset 0 3px 0 var(--hole-dark) !important }
+.line:hover .bytes i:not(.hole) { transform: translateY(-2px); box-shadow: 0 5px 0 var(--f), inset 0 -1px 0 rgb(255 255 255 / 0.35) }
+.src { white-space: pre }
+.src b { color: var(--ink); font-weight: 700 }
+.op { color: var(--op-ink); font-weight: 600 }
+.reg { color: var(--modrm-ink) }
+.num { color: var(--imm-ink); font-weight: 600 }
+.size { color: var(--pre-ink) }
+.note- { color: var(--muted) }
+.listing figcaption { background: var(--plate-front); color: var(--plate-front-ink); font-size: 1rem; line-height: 1.4; padding: 0.65rem 1.4rem 0.75rem; border-radius: 0 0 3px 3px }
+.note { font-size: 1rem; line-height: 1.5; color: var(--muted); border-left: 6px solid var(--pre); padding-left: 1rem }
+.drawing { margin: 2.6rem 0 }
+.drawing figcaption { font-size: 1rem; color: var(--muted); max-width: var(--measure); margin-top: 1rem }
+.stack .cast { opacity: var(--cast) }
+.stack .ticks { fill: none; stroke: #000; stroke-opacity: 0.22 }
+.stack .flat text { font: 400 16px var(--text); fill: var(--ink) }
+.stack .flat .m { font: 600 14px var(--mono); font-stretch: 87% }
+.stack .flat .b { font-weight: 700 }
+.wire { fill: none; stroke: var(--muted); stroke-width: 1.5 }
+.stack { width: calc(var(--w) * 1px); max-width: 100% }
+.stack .prefix text { fill: #fff }
+.stack .adr { fill: var(--muted); font-weight: 500; font-stretch: 87% }
+
+table { border-collapse: collapse; width: 100%; max-width: 58rem; margin: 0.5rem 0 1.6rem; line-height: 1.45 }
+th, td { text-align: left; vertical-align: top; padding: 0.75rem 2rem 0.75rem 0; box-shadow: 0 1px 0 var(--groove), 0 2px 0 var(--groove-lit) }
+th { font-weight: 700 }
+
+/* the chat */
+.chat { margin-top: 8rem }
+.turn { max-width: 46rem; margin-bottom: 2.2rem }
+.turn > b { display: block; margin-bottom: 0.4rem }
+.you .plate { display: inline-block; --d: 7px; margin: 0 0 7px; padding: 0.7rem 1.2rem; --plate: var(--imm); --plate-lit: #fff; --plate-front: var(--imm-f); color: var(--cut) }
+.rate { font-size: 1rem; color: var(--muted); display: grid; gap: 0.8rem }
+.rate b { color: var(--ink) }
+.laid { display: flex; flex-wrap: wrap; gap: 8px 2px; padding-bottom: 5px }
+.laid i { width: 9px; height: 7px; background: var(--imm); box-shadow: 0 5px 0 var(--imm-f) }
+.ask { --d: 14px; margin-bottom: 14px; max-width: 46rem; padding: 1rem; display: grid; grid-template-columns: 1fr auto; gap: 0.8rem 1rem; align-items: end }
+.ask { transition: transform 0.12s, box-shadow 0.12s }
+.ask:focus-within { --d: 6px; transform: translateY(8px) }
+.ask textarea { background: var(--sunk); color: var(--ink); border: 0; border-radius: 2px; font: 400 1.125rem/1.5 var(--text); padding: 0.8rem 1rem; resize: vertical; width: 100%; box-shadow: inset 0 6px 0 var(--sunk-shade), inset 0 -1px 0 var(--plate-lit) }
+.ask textarea::placeholder { color: var(--muted); opacity: 1 }
+.ask .muted { grid-column: 1 / -1; margin: 0; font-size: 1rem; line-height: 1.4 }
+
+.pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.4rem 1.6rem; align-items: end; margin-top: 2.5rem }
+.card { position: relative }
+.face { background: var(--plate); border-radius: 3px 3px 0 0; box-shadow: inset 0 -1px 0 var(--plate-lit); padding: 1.2rem 1.3rem 1.3rem }
+.card p { margin: 0 0 1rem; line-height: 1.45; font-size: 1rem }
+.card .big-name { font: 800 2.25rem/1 var(--mono); font-stretch: 112%; letter-spacing: -0.06em }
+/* the front of a card, cut into 100 MB to the line */
+.thick { height: var(--int8); background: repeating-linear-gradient(transparent 0 9px, var(--seam) 9px 10px), var(--plate-front); border-radius: 0 0 3px 3px; transition: height 0.25s; box-shadow: 1rem 1.2rem 1rem var(--shade) }
+.card:has(.int4:checked) .thick { height: var(--int4) }
+/* the picked one gets the color the models have */
+.card:has(:checked) { --plate: var(--imm); --plate-lit: #fff; --plate-front: var(--imm-f); --muted: #504839; --ink: var(--cut); --key: #d3cab8; --key-lit: #fff; --key-front: #7f7667; color: var(--cut) }
+.card:has(:checked) { --seam: #2a2520 }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem }
+.two .key { min-height: 4rem }
+.two .key { padding-inline: 0.4rem }
+.two .key span { display: grid; font-weight: 400; text-align: center }
+.two .key b { font-size: 1.125rem }
+.two input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer }
+.two .key:has(:checked) { --plate: var(--modrm); --plate-lit: #a9c2ff; --plate-front: var(--modrm-f); color: var(--cut); --d: 2px; transform: translateY(4px) }
+.two .key:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px }
+.card .mem { margin: 0.6rem 0 0 }
+.mem span { display: block }
+.go { grid-column: 1 / -1; margin: 0 }
+
+/* the end of the page */
+footer { margin-top: 8rem }
+footer { overflow: hidden }
+footer .wall { width: 100%; height: auto; min-height: 9rem; margin-top: 1.5rem }
+.wall .t { fill: var(--wall-t) }
+.wall .e { fill: var(--wall-e) }
+.wall .f { fill: var(--wall-f) }
+.last { font-size: 1rem }
+
+@media (min-width: 1200px) {
+  .open { min-height: 60rem }
+  .open .big.scene { position: absolute; right: max(-4rem, (81.5rem - 100vw) / 2); top: 3rem; width: min(54rem, 100vw - 36rem) }
+  .readout { margin-top: 3.5rem }
+  /* what a reply weighs: its tokens, piled up beside it */
+  .turn { position: relative }
+  .rate { position: absolute; left: calc(100% + 4rem); top: 2.2rem; width: 11.5rem; line-height: 1.4 }
+  .open .under { position: absolute; right: var(--edge); bottom: 4rem; width: 28rem }
+  .note { position: absolute; right: var(--edge); width: 24rem }
+}
+@media (max-width: 1199px) {
+  .open .big.scene { margin: 3rem 0 2rem }
+  .readout { width: auto; max-width: 34rem }
+  .open .under { margin-top: 2.4rem }
+  .note { max-width: var(--measure); margin: 0 0 1.6rem }
+  .ask, .turn { max-width: none }
+  .rail .wrap { column-gap: 0.9rem }
+  .rail .key { padding-inline: 0.75rem }
+}
+@media (max-width: 720px) {
+  :root { --edge: 1.25rem }
+  body { font-size: 1.0625rem }
+  .big.scene, .big.stack { display: none }
+  .small { display: block }
+  h1 { font-size: 2.125rem }
+  h2 { font-size: 1.375rem; margin-top: 3rem }
+  .lead { font-size: 1.1875rem }
+
+  .rail .wrap { gap: 0.4rem 0.5rem; padding-block: 0.4rem 0.8rem }
+  .rail .name { flex: 1 }
+  .rail nav { order: 1; width: 100%; margin: 0; gap: 0.3rem }
+  .rail .key { flex: 1 1 auto; padding-inline: 0; font-size: 0.9375rem }
+  .rail #theme { flex: none; padding-inline: 0.9rem }
+
+  .open { padding-block: 2.6rem 1rem }
+  .pitch h1 { font-size: min(4.9rem, 15.6vw) }
+  .sub { font-size: 1.125rem }
+  .open .small.scene { margin: 2.5rem 0 1.8rem }
+  .readout { padding-inline: 1rem }
+
+  .three { grid-template-columns: 1fr; row-gap: 2.5rem }
+  .three li { display: grid; grid-template-columns: 11.5rem 1fr; column-gap: 0.6rem; align-items: end }
+  .tower { grid-row: 1 / 4; width: calc(var(--w) * 0.43px); margin: 0; align-self: center }
+  .three dl { font-size: 0.9375rem }
+  .dims { margin: 0 }
+
+  .chapter, .chat { margin-top: 5rem }
+  /* no room for the numbers, but how long an instruction is still shows */
+  .listing { margin-inline: calc(-1 * var(--edge)); border-radius: 0 }
+  .listing pre { font-size: 0.8125rem; padding-inline: var(--edge) }
+  .line { grid-template-columns: 5.4rem max-content }
+  .line .addr { display: none }
+  .line .bytes i { width: 7px; height: 13px; font-size: 0 }
+  .listing figcaption { padding-inline: var(--edge); border-radius: 0 }
+  .note { margin-block: 0.5rem 1.8rem }
+  th, td { padding-right: 1rem }
+  th:first-child { width: 42% }
+  td code { overflow-wrap: anywhere }
+
+  .ask { grid-template-columns: 1fr; gap: 0.9rem }
+  .ask .key { justify-self: stretch }
+  .pick { grid-template-columns: 1fr }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important }
+}
+@media (scripting: none) { #theme, .keys { display: none } }

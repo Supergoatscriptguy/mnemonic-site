@@ -1,0 +1,154 @@
+---
+// hello.asm as solid matter: a row of blocks for every instruction and the text it prints
+// in front. what a byte is decides its color and its height. an address that the linker
+// still has to fill in is a hole in the ground
+import { camera } from './iso.js'
+import { code, message } from './listing.js'
+
+const { small = false } = Astro.props
+const cam = camera(small ? { u: 30, turn: 13, tilt: 44, cast: [0.8, 0.5] } : { u: 40, turn: 28, tilt: 41, cast: [0.9, 0.5] })
+const { u } = cam
+const tall = { opcode: 0.7, modrm: 0.58, prefix: 0.5, disp: 0.5, imm: 0.42 }
+const pitch = small ? 1.45 : 1.6
+const wide = small ? 8 : 16           // the text, in rows of one or two registers
+const left = small ? 0 : -5.5         // and how far left of the code it lies
+const dug = 0.42, d = 1
+
+// where every row lies. the empty lines of the source are kept
+let b = 0
+const rows = []
+for (const l of code) {
+  if (l.src === '') b += small ? 0.35 : 0.5
+  if (!l.bytes.length) continue
+  rows.push({ ...l, b, i: rows.length })
+  b += pitch
+}
+const text = b + (small ? 0.9 : 1.1)
+const letters = message.map((hex, i) => {
+  const v = parseInt(hex, 16), row = Math.floor(i / wide)
+  return { hex, i, ch: v > 32 && v < 127 ? String.fromCharCode(v) : '', a: left + (i % wide), col: i % wide, b: text + row * (small ? 1.4 : 1.5), h: v < 33 ? 0.2 : i < 8 ? 1.3 : 0.62 }
+})
+
+// one block. `prev` and `next` are the heights beside it, for the part of an end that shows
+// and the shadow that falls on a lower neighbor
+const g = 0.03
+const block = (a, b, h, prev = 0, next = 0) => ({
+  top: cam.top(a + g, b, h, 1 - 2 * g, d),
+  front: cam.front(a + g, b + d, 0, 1 - 2 * g, h),
+  end: h > prev ? cam.end(a + g, b, prev, d, h - prev) : '',
+  edge: cam.edge(a + g, b, h, 1 - 2 * g, d),
+  onto: next > 0 && h - next > 0.05 ? (() => {
+    const l = Math.min(1 - 2 * g, (h - next) * cam.cast[0]), k = (h - next) * cam.cast[1]
+    return cam.poly([a + 1 + g, b, next], [a + 1 + g + l, b + k, next], [a + 1 + g + l, b + d, next], [a + 1 + g, b + d, next])
+  })() : '',
+})
+
+// how far the solid part of the next row reaches, if that row is right in front
+const front = ({ i, b }) => (rows[i + 1]?.b < b + pitch + 0.1 ? rows[i + 1].bytes.filter(x => !x.hole).length : 0)
+const drawn = rows.map(r => {
+  const n = r.bytes.length, h = r.bytes.map(x => (x.hole ? 0 : tall[x.kind]))
+  const from = r.bytes.findIndex(x => x.hole), len = r.bytes.filter(x => x.hole).length
+  return {
+    ...r, n,
+    blocks: r.bytes.map((x, a) => ({ ...x, a, h: h[a], ...(x.hole ? {} : block(a, r.b, h[a], h[a - 1] ?? 0, h[a + 1] ?? 0)) })).filter(x => !x.hole).reverse(),
+    hole: len && {
+      from, len, id: `hole-${small ? 's' : 'b'}${r.i}`,
+      mouth: cam.top(from + g, r.b, 0, len - 2 * g, d),
+      back: cam.front(from + g, r.b, -dug, len - 2 * g, dug),
+      side: cam.end(from + len - g, r.b, -dug, d, dug),
+      dark: cam.poly([from + g, r.b, -dug], [from + g + 0.35, r.b, -dug], [from + g + 0.35, r.b + d, -dug], [from + g, r.b + d, -dug]),
+      ribs: [1, 2, 3].map(k => cam.line([from + k, r.b, -dug], [from + k, r.b + d, -dug])).join(''),
+    },
+    shade: r.bytes.map((x, a) => (x.hole ? '' : cam.shadow(a + g, r.b, 1 - 2 * g, d, h[a]))).join(''),
+    // clear of the blocks in front, which come up when their row is picked
+    label: cam.on('top', Math.max(n, front(r) + 0.2) + 0.55, r.b + 0.72),
+    at: r.addr.slice(-2),
+    addr: cam.on('top', -0.35, r.b + 0.7),
+  }
+})
+const heights = letters.map(l => l.h)
+const tiles = letters.map((l, i) => ({
+  ...l,
+  ...block(l.a, l.b, l.h, l.col ? heights[i - 1] : 0, l.col < wide - 1 ? heights[i + 1] ?? 0 : 0),
+  shade: cam.shadow(l.a + g, l.b, 1 - 2 * g, d, l.h),
+})).sort((x, y) => x.b - y.b || y.a - x.a)
+
+const size = small ? 14.5 : 19
+const push = h => cam.slide(cam.cast[0] * h, cam.cast[1] * h).join('px,') + 'px'
+if (!small) cam.at(16, rows[7].b)     // room for the longest line of text
+const marks = small ? [] : [['start:', -1.85], ['msg:', text]]
+
+// the instruction pointer, a slab with a nose, left of the row it points at
+// (it may stick out of the picture)
+const [r0, r1, r2, rh] = [-2.75, -1.75, -1.3, 0.3], size0 = { ...cam.box }
+const rip = small ? null : {
+  t: cam.poly([r0, 0, rh], [r1, 0, rh], [r2, 0.5, rh], [r1, 1, rh], [r0, 1, rh]),
+  f: cam.front(r0, 1, 0, r1 - r0, rh),
+  n: cam.poly([r1, 1, rh], [r2, 0.5, rh], [r2, 0.5, 0], [r1, 1, 0]),
+  e: cam.end(r0, 0, 0, 1, rh),
+  s: cam.poly([r0 + 0.2, 0.15, 0], [r1 + 0.2, 0.15, 0], [r2 + 0.2, 0.65, 0], [r1 + 0.2, 1.15, 0], [r0 + 0.2, 1.15, 0]),
+  text: cam.on('top', (r0 + r1) / 2 + 0.05, 0.7, rh),
+  at: rows.map(r => cam.slide(0, r.b).join('px,') + 'px'),
+}
+Object.assign(cam.box, size0)
+---
+<svg class:list={['scene', small ? 'small' : 'big']} viewBox={cam.view(small ? 34 : 10, small ? 8 : 30, small ? 14 : 24, small ? 24 : 30)} role="img"
+  aria-label="The program test/hello.asm as solid blocks. Each of its eleven instructions is a row, each byte a block, colored by whether it is a prefix, an opcode, a ModRM byte, a displacement or an immediate. In front stands the text it prints: Mnemonic online. x86-64, no CRT, just kernel32.">
+  <defs>
+    {drawn.filter(r => r.hole).map(r => <clipPath id={r.hole.id}><path d={r.hole.mouth} /></clipPath>)}
+  </defs>
+  <g class="casts">
+    {drawn.map(r => <path class:list={['cast', { on: r.i === 7 }]} data-row={r.i} style={`--i:${r.i};--push:${push(0.4)}`} d={r.shade} />)}
+    {tiles.map(t => <path class="cast say" data-say={t.i} style={`--i:${t.i};--push:${push(0.4)}`} d={t.shade} />)}
+  </g>
+  {marks.map(([t, b]) => <text class="on-ground mark" font-size="19" text-anchor={t === 'msg:' ? 'end' : 'start'} transform={cam.on('top', t === 'msg:' ? left - 0.45 : 0, b + 0.72)}>{t}</text>)}
+  {rip && (
+    <g class="rip modrm" data-at={rip.at.join(' ')} style={`transform:translate(${rip.at[7]})`}>
+      <path class="cast" opacity="0.5" d={rip.s} />
+      <path class="f" d={rip.f} /><path class="f" d={rip.n} /><path class="e" d={rip.e} /><path class="t" d={rip.t} />
+      <text font-size="15" text-anchor="middle" transform={rip.text}>rip</text>
+    </g>
+  )}
+  {drawn.map(r => (
+    <g class:list={['row', { on: r.i === 7 }]} data-row={r.i} style={`--i:${r.i}`}>
+      <path class="reach" d={cam.top(-1.4, r.b - 0.2, 0, small ? 11 : 17, pitch)} />
+      <text class="on-ground addr" font-size={size * 0.85} text-anchor="end" transform={r.addr}>{r.at}</text>
+      {!small && <text class="on-ground says" font-size={size} transform={r.label}>{r.src.split(';')[0].trim()}</text>}
+      {r.hole && (
+        <g class="hole" clip-path={`url(#${r.hole.id})`}>
+          <path class="floor" d={r.hole.mouth} />
+          <path class="dark" d={r.hole.dark} />
+          <path class="back" d={r.hole.back} />
+          <path class="side" d={r.hole.side} />
+          <path class="ribs" d={r.hole.ribs} />
+        </g>
+      )}
+      {r.hole && <path class="lip" d={r.hole.mouth} />}
+      <g class="solid">
+        {r.blocks.map(x => (
+          <g class={x.kind}>
+            {x.onto && <path class="onto" d={x.onto} />}
+            <path class="f" d={x.front} />
+            {x.end && <path class="e" d={x.end} />}
+            <path class="t" d={x.top} />
+            <path class="edge" d={x.edge} />
+            <text class="hex" font-size={size * 0.9} text-anchor="middle" transform={cam.on('top', x.a + (r.blocks.some(y => y.a === x.a - 1 && y.h > x.h + 0.2) ? 0.62 : 0.53), r.b + 0.74, x.h)}>{x.hex}</text>
+          </g>
+        ))}
+      </g>
+    </g>
+  ))}
+  {tiles.map(t => (
+    <g class:list={['imm', 'say', { name: t.i < 8, blank: !t.ch }]} data-say={t.i} style={`--i:${t.i}`}>
+      {t.onto && <path class="onto" d={t.onto} />}
+      <path class="f" d={t.front} />
+      {t.end && <path class="e" d={t.end} />}
+      <path class="t" d={t.top} />
+      <path class="edge" d={t.edge} />
+      {t.ch
+        ? <><text class="ch" font-size={size * 1.3} text-anchor="middle" transform={cam.on('top', t.a + 0.5, t.b + 0.74, t.h)}>{t.ch}</text>
+          <text class="hx" font-size={size * 0.55} text-anchor="middle" transform={cam.on('front', t.a + 0.5, t.b + d, t.h - 0.42)}>{t.hex}</text></>
+        : <text class="hex" font-size={size * 0.72} text-anchor="middle" transform={cam.on('top', t.a + 0.5, t.b + 0.66, t.h)}>{t.hex}</text>}
+    </g>
+  ))}
+</svg>

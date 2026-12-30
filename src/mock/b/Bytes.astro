@@ -1,0 +1,5 @@
+---
+// a few bytes as small solid blocks in a line of html, the same parts as in the scene
+const { bytes } = Astro.props
+---
+<span class="bytes" aria-hidden="true">{bytes.map(b => <i class:list={[b.kind, { hole: b.hole }]}>{b.hex}</i>)}</span>
