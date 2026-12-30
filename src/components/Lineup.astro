@@ -1,0 +1,139 @@
+---
+// the three models standing on the table that compares them, to scale. the table is markdown, it
+// comes in through the slot and has a column under each stack
+import Tower from './Tower.astro'
+const models = [
+  { name: '126M', layers: 16, width: 768 },
+  { name: '300M', layers: 24, width: 1024 },
+  { name: '755M', layers: 28, width: 1536 },
+]
+---
+<div class="lineup">
+  <div class="stacks">
+    <p class="muted">
+      Drawn to scale: a plate for each layer, as wide as the list of numbers that goes through it. A square on top is
+      128 of them.
+    </p>
+    {models.map(m => <Tower {...m} u={23} />)}
+  </div>
+  <slot />
+</div>
+
+<style is:global>
+  .doc > .lineup {
+    max-width: none;
+    container-type: inline-size;
+    margin-bottom: 3rem;
+  }
+  .stacks {
+    display: grid;
+    grid-template-columns: 22% 20% 25% 33%;
+    align-items: end;
+    pointer-events: none;
+  }
+  .stacks p {
+    margin: 0 2.5rem 0.4rem 0;
+    font-size: 1rem;
+    line-height: 1.45;
+    pointer-events: auto;
+  }
+  .stacks .tower {
+    --px: min(1px, 100cqw / 1248);
+    width: calc(var(--w) * var(--px));
+    max-width: none;
+    margin-left: calc(-4 * var(--px));
+  }
+  .lineup .table {
+    margin: 1rem 0 0;
+    overflow: visible;
+  }
+  .lineup table {
+    table-layout: fixed;
+  }
+  /* markdown writes the alignment into the cell */
+  .lineup :is(th, td) {
+    padding-right: 1rem;
+    text-align: left !important;
+  }
+  .lineup th:nth-child(1) {
+    width: 22%;
+  }
+  .lineup th:nth-child(2) {
+    width: 20%;
+  }
+  .lineup th:nth-child(3) {
+    width: 25%;
+  }
+  .lineup thead th {
+    padding-block: 0 0.6rem;
+    font: 800 1.625rem/1.2 var(--mono);
+    font-stretch: 112%;
+    letter-spacing: -0.045em;
+  }
+  .lineup td {
+    vertical-align: baseline;
+  }
+  .lineup td + td {
+    font: 800 1.25rem/1.3 var(--mono);
+    font-stretch: 100%;
+    letter-spacing: -0.05em;
+  }
+
+  /* the big one stands beside the title */
+  @media (min-width: 1180px) {
+    .doc > .lineup {
+      margin-top: -5.2rem;
+    }
+  }
+
+  @media (max-width: 1179px) {
+    .stacks p {
+      margin-right: 1.5rem;
+    }
+  }
+
+  /* on a phone the label of a row lies over its numbers, so the stacks get the whole width */
+  @media (max-width: 720px) {
+    .stacks {
+      grid-template-columns: 25.4% 32.3% 42.3%;
+    }
+    .stacks p {
+      grid-column: 1 / -1;
+      margin: 0 0 1.4rem;
+      font-size: 1rem;
+    }
+    .stacks .tower {
+      --px: calc(100cqw / 922);
+    }
+    .lineup :is(table, thead, tbody) {
+      display: block;
+    }
+    .lineup tr {
+      display: grid;
+      grid-template-columns: 25.4% 32.3% 42.3%;
+      box-shadow: 0 1px 0 var(--groove), 0 2px 0 var(--groove-lit);
+      padding-block: 0.6rem 0.7rem;
+    }
+    .lineup :is(th, td) {
+      padding: 0;
+      box-shadow: none;
+    }
+    .lineup tr > :first-child {
+      grid-column: 1 / -1;
+      width: auto;
+      color: var(--muted);
+      font-size: 1rem;
+    }
+    .lineup thead tr > :first-child {
+      display: none;
+    }
+    .lineup thead th:nth-child(n) {
+      width: auto;
+      padding: 0;
+      font-size: 1.1875rem;
+    }
+    .lineup td + td {
+      font-size: 1.125rem;
+    }
+  }
+</style>

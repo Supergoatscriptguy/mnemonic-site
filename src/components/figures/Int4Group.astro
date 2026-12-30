@@ -1,59 +1,65 @@
 ---
-// one int4 group of a .mnm file: 32 weights, the 16 bytes they go into, and their scale.
-// byte j has weight j in its low half and weight j + 16 in its high half
+// one int4 group of a .mnm file: 32 weights, the 16 bytes they go into, and their scale. byte j
+// has weight j in its low half and weight j + 16 in its high half, so a byte is two half blocks,
+// one on top of the other
+import Solid from '../Solid.astro'
+import { camera, lying } from '../../lib/iso.js'
+
 const alt =
-  'Two rows of 16 numbers, the weights 0 to 15 and the weights 16 to 31. Under them 16 bytes. Each byte holds the two weights above it, weight j in its low 4 bits and weight j plus 16 in its high 4 bits. Beside the bytes is one 32-bit float, the scale of the group.'
-const cols = Array.from({ length: 16 }, (_, j) => j)
-const rows = [
-  [0, 'band', 'low 4 bits'],
-  [16, 'cpu-wash', 'high 4 bits'],
-]
-const draw = w => {
-  const big = w > 400
-  return { w, big, c: big ? 32 : 21.8, h: big ? 214 : 262 }
+  'Two rows of 16 blocks, the weights 0 to 15 and the weights 16 to 31. In front of them 16 bytes, each a pile of two weights, weight j in its low 4 bits and weight j plus 16 in its high 4 bits. Beside the bytes is one 32-bit float, the scale of the group.'
+const cols = Array.from({ length: 16 }, (_, j) => 15 - j)
+
+const draw = small => {
+  const cam = camera({ u: small ? 20.2 : 33, ...lying(small) })
+  const w = 0.95, half = small ? 0.8 : 0.72
+  // the high half lies behind the low one, the way they pile up
+  const lines = [{ b: 0, first: 16, kind: 'disp' }, { b: 1.12, first: 0, kind: 'imm' }]
+  const b = small ? 4.4 : 4.5
+  const scale = small ? { a: 0, b: b + 5.6, w: 3.95 } : { a: 11.8, b: b + 3.9, w: 4.15 }
+  const shadows = [
+    ...lines.map(r => cam.shadow(0, r.b, 15 + w, 1, half)),
+    cam.shadow(0, b, 15 + w, 1, 2 * half), cam.shadow(scale.a, scale.b, scale.w, 1, half),
+  ]
+  cam.room(0, 0, 0, 16, 1, half)
+  cam.room(0, b, 0, 16, 1, 2 * half)
+  cam.room(scale.a, scale.b, 0, scale.w, 1, half)
+  const p = (...at) => cam.at(...at).map(Math.round)
+  const view = small ? cam.view(4, 24, 4, 12) : cam.view(4, 22, 68, 66)
+  return {
+    small, cam, w, half, lines, b, scale, shadows, view,
+    left: +view.split(' ')[0] + 4, top: +view.split(' ')[1],
+    ends: [1.5, 0.5].map(z => p(16, b + 0.5, z * half)),
+    file: small ? p(0, b + 1) : p(3.4, b + 1),
+    beside: p(scale.a + scale.w, scale.b + 1, 0),
+  }
 }
 ---
-{[656, 350].map(draw).map(({ w, big, c, h }) => (
-  <svg class={big ? 'big' : 'small'} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={alt}>
-    <text class="q" x="0" y="13">{big ? '32 weights by position, each rounded to a whole number from −8 to 7' : '32 weights by position, −8 to 7 each'}</text>
-    {rows.map(([first, fill, half], i) => (
-      <>
-        {cols.map(j => (
-          <>
-            <rect class={fill} x={j * c} y={24 + i * 34} width={c - 2} height="32" />
-            <text x={j * c + c / 2 - 1} y={45 + i * 34} text-anchor="middle">{first + j}</text>
-          </>
-        ))}
-        {big && <text class="q" x={16 * c + 14} y={45 + i * 34}>{half}</text>}
-      </>
-    ))}
-
-    <text class="q" x="0" y="127">{big ? 'in the file: 16 bytes, two weights in each' : 'in the file: 16 bytes, two weights each'}</text>
-    {cols.map(j => (
-      <>
-        {rows.map(([first, fill], i) => (
-          <>
-            <rect class={fill} x={j * c} y={138 + i * 26} width={c - 2} height="26" />
-            <text x={j * c + c / 2 - 1} y={156 + i * 26} text-anchor="middle">{first + j}</text>
-          </>
-        ))}
-        <rect class="ln" x={j * c + 0.75} y="138.75" width={c - 3.5} height="50.5" />
-      </>
-    ))}
-
-    {big ? (
-      <>
-        <rect class="ln" x={16 * c + 14.75} y="138.75" width="126.5" height="50.5" />
-        <text x={16 * c + 78} y="169" text-anchor="middle">scale, an f32</text>
-      </>
-    ) : (
-      <>
-        <rect class="ln" x="0.75" y="204.75" width={4 * c - 3.5} height="32.5" />
-        <text x={2 * c - 1} y="226" text-anchor="middle">scale</text>
-        <text class="q" x={4 * c + 10} y="226">one f32 for the group</text>
-      </>
-    )}
-    {big && <text class="q" x="0" y="210">byte 0</text>}
-    {big && <text class="q" x={16 * c - 2} y="210" text-anchor="end">byte 15</text>}
+{[false, true].map(draw).map(({ small, cam, w, half, lines, b, scale, shadows, view, left, top, ends, file, beside }) => (
+  <svg class:list={['iso', 'tight', small ? 'small' : 'big']} viewBox={view} style={`--w:${view.split(' ')[2]};--fs:${small ? 76 : 87}%`} role="img" aria-label={alt}>
+    <path class="cast" d={shadows.join('')} />
+    {lines.map(r => cols.map(j => <Solid cam={cam} a={j} b={r.b} w={w} h={half} kind={r.kind} text={`${r.first + j}`} size={small ? 13 : 17} />))}
+    {[...lines].reverse().map((r, i) => cols.map(j => <Solid cam={cam} a={j} b={b} z={i * half} w={w} h={half - 0.04} kind={r.kind} text={`${r.first + j}`} on="front" size={small ? 12.5 : 16} />))}
+    <Solid cam={cam} a={scale.a} b={scale.b} w={scale.w} h={half} kind="prefix" text={small ? 'scale' : 'scale, an f32'} size={small ? 14 : 15.5}>
+      <path class="lines" d={[1, 2, 3].map(i => cam.line([scale.a + (i * scale.w) / 4, scale.b + 1, half], [scale.a + (i * scale.w) / 4, scale.b + 1, 0])).join('')} />
+    </Solid>
+    {!small && [0, 15].map(j => <text class="on-ground addr" font-size="14.5" text-anchor={j ? 'end' : null} transform={cam.on('top', j ? 16 : 0.1, b + 2.25)}>byte {j}</text>)}
+    <g class="flat">
+      {small ? (
+        <>
+          <text class="q" x={left} y={top + 14}>32 weights by position, −8 to 7 each</text>
+          <text class="q" x={left} y={file[1] + 30}>in the file: 16 bytes, two weights each</text>
+          <text class="q" x={beside[0] + 14} y={beside[1] - 4}>one f32 for the group</text>
+        </>
+      ) : (
+        <>
+          <text class="q" x={left} y={top + 34}>32 weights by position, each rounded</text>
+          <text class="q" x={left} y={top + 57}>to a whole number from −8 to 7</text>
+          <text class="q" x={ends[0][0] + 20} y={ends[0][1] - 14}>high 4 bits</text>
+          <text class="q" x={ends[0][0] + 20} y={ends[0][1] + 8}>low 4 bits</text>
+          <text class="q" x={file[0]} y={file[1] + 66}>in the file: 16 bytes,</text>
+          <text class="q" x={file[0]} y={file[1] + 89}>two weights in each</text>
+        </>
+      )}
+    </g>
   </svg>
 ))}

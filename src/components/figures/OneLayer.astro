@@ -1,0 +1,66 @@
+---
+// the 755M as the stack of its 28 layers, the way the home page shows it, with one of them
+// pulled out
+import { camera } from '../../lib/iso.js'
+
+const alt = 'A stack of 28 thin square plates, the layers of the 755M. One from the middle is pulled out towards the front and is orange.'
+const cam = camera({ u: 10, turn: 40, tilt: 30, cast: [0.5, 0.2] })
+const [layers, one, s, t, gap, out] = [28, 11, 12, 0.36, 0.07, 6.5]
+const h = layers * t
+const cells = Array.from({ length: s - 1 }, (_, i) => i + 1)
+const pile = (from, to) => {
+  const zs = Array.from({ length: to - from }, (_, i) => (from + i) * t)
+  return {
+    seam: cam.front(0, s, from * t, s, (to - from) * t) + cam.end(0, 0, from * t, s, (to - from) * t),
+    f: zs.map(z => cam.front(0, s, z + gap, s, t - gap)).join(''),
+    e: zs.map(z => cam.end(0, 0, z + gap, s, t - gap)).join(''),
+    t: cam.top(0, 0, to * t, s, s),
+    edge: cam.edge(0, 0, to * t, s, s),
+    lines: cells.map(k => cam.line([k, 0, to * t], [k, s, to * t], [k, s, from * t]) + cam.line([s, k, to * t], [0, k, to * t], [0, k, from * t])).join(''),
+  }
+}
+const piles = [pile(0, one), pile(one + 1, layers)]
+const z = one * t
+const plate = {
+  f: cam.front(0, s + out, z + gap, s, t - gap), e: cam.end(0, out, z + gap, s, t - gap), t: cam.top(0, out, z + t, s, s),
+  edge: cam.edge(0, out, z + t, s, s), lines: cells.map(k => cam.line([0, out + k, z + t], [s, out + k, z + t])).join(''),
+}
+const shadow = cam.shadow(0, 0, s, s, h) + cam.shadow(0, out, s, s, z + t, z)
+// where it was
+const slot = cam.front(0, s, z, s, t + gap) + cam.end(0, 0, z, s, t + gap)
+cam.room(0, 0, 0, s, s, h)
+cam.room(0, out, 0, s, s, z)
+const view = cam.view(30, 6, 4, 6)
+const [[x, y0], [, y1]] = [cam.at(0, 0, h), cam.at(0, 0, 0)].map(p => p.map(Math.round))
+---
+<svg class="iso" viewBox={view} style={`--w:${view.split(' ')[2]}`} role="img" aria-label={alt}>
+  <path class="cast" d={shadow} />
+  {piles.map((p, i) => (
+    <>
+      <g class="imm">
+        <path class="dark" d={p.seam} />
+        <path class="f" d={p.f} /><path class="e" d={p.e} /><path class="t" d={p.t} />
+        <path class="lines" d={p.lines} /><path class="edge" d={p.edge} />
+        {i === 1 && <text class="name" font-size="34" text-anchor="middle" transform={cam.on('top', s / 2, s * 0.61, h)}>755M</text>}
+      </g>
+      {i === 0 && (
+        <g class="opcode">
+          <path class="dark" d={slot} />
+          <path class="f" d={plate.f} /><path class="e" d={plate.e} /><path class="t" d={plate.t} />
+          <path class="lines" d={plate.lines} /><path class="edge" d={plate.edge} />
+        </g>
+      )}
+    </>
+  ))}
+  <g class="flat">
+    <path class="wire" d={`M${x - 8} ${y0}h-7V${y1}h7`} />
+    <text class="m" x={x - 22} y={(y0 + y1) / 2 + 5} text-anchor="end">28</text>
+  </g>
+</svg>
+<style>
+  .name {
+    font-weight: 800;
+    font-stretch: 112%;
+    letter-spacing: -0.05em;
+  }
+</style>

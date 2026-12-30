@@ -1,0 +1,254 @@
+---
+// hello.asm as solid matter: a row of blocks for every instruction and the text it prints
+// in front. what a byte is decides its color and its height. an address that the linker
+// still has to fill in is a hole in the ground
+import Hole from './Hole.astro'
+import { camera, lying } from '../lib/iso.js'
+import { code, message } from '../lib/hello.js'
+
+const { small = false } = Astro.props
+const cam = camera({ u: small ? 30 : 40, ...lying(small) })
+const { u } = cam
+const tall = { opcode: 0.7, modrm: 0.58, prefix: 0.5, disp: 0.5, imm: 0.42 }
+const pitch = small ? 1.45 : 1.6
+const wide = small ? 8 : 16           // the text, in rows of one or two registers
+const left = small ? 0 : -5.5         // and how far left of the code it lies
+const d = 1
+
+// where every row lies. the empty lines of the source are kept
+let b = 0
+const rows = []
+for (const l of code) {
+  if (l.src === '') b += small ? 0.35 : 0.5
+  if (!l.bytes.length) continue
+  rows.push({ ...l, b, i: rows.length })
+  b += pitch
+}
+const text = b + (small ? 0.9 : 1.1)
+const letters = message.map((hex, i) => {
+  const v = parseInt(hex, 16), row = Math.floor(i / wide)
+  return { hex, i, ch: v > 32 && v < 127 ? String.fromCharCode(v) : '', a: left + (i % wide), col: i % wide, b: text + row * (small ? 1.4 : 1.5), h: v < 33 ? 0.2 : i < 8 ? 1.3 : 0.62 }
+})
+
+// one block. `prev` and `next` are the heights beside it, for the part of an end that shows
+// and the shadow that falls on a lower neighbor
+const g = 0.03
+const block = (a, b, h, prev = 0, next = 0) => ({
+  top: cam.top(a + g, b, h, 1 - 2 * g, d),
+  front: cam.front(a + g, b + d, 0, 1 - 2 * g, h),
+  end: h > prev ? cam.end(a + g, b, prev, d, h - prev) : '',
+  edge: cam.edge(a + g, b, h, 1 - 2 * g, d),
+  onto: next > 0 && h - next > 0.05 ? (() => {
+    const l = Math.min(1 - 2 * g, (h - next) * cam.cast[0]), k = (h - next) * cam.cast[1]
+    return cam.poly([a + 1 + g, b, next], [a + 1 + g + l, b + k, next], [a + 1 + g + l, b + d, next], [a + 1 + g, b + d, next])
+  })() : '',
+})
+
+// what a row throws on the ground. blocks of one height share a shadow
+const shade = (a, b, heights) => heights.map((h, i) => {
+  if (!h || h === heights[i - 1]) return ''
+  let n = 1
+  while (heights[i + n] === h) n++
+  return cam.shadow(a + i + g, b, n - 2 * g, d, h)
+}).join('')
+
+// how far the solid part of the next row reaches, if that row is right in front
+const front = ({ i, b }) => (rows[i + 1]?.b < b + pitch + 0.1 ? rows[i + 1].bytes.filter(x => !x.hole).length : 0)
+const drawn = rows.map(r => {
+  const n = r.bytes.length, h = r.bytes.map(x => (x.hole ? 0 : tall[x.kind]))
+  const from = r.bytes.findIndex(x => x.hole), len = r.bytes.filter(x => x.hole).length
+  return {
+    ...r, n,
+    blocks: r.bytes.map((x, a) => ({ ...x, a, h: h[a], ...(x.hole ? {} : block(a, r.b, h[a], h[a - 1] ?? 0, h[a + 1] ?? 0)) })).filter(x => !x.hole).reverse(),
+    hole: len && { a: from + g, w: len - 2 * g, ribs: len, id: `hole-${small ? 's' : 'b'}${r.i}` },
+    shade: shade(0, r.b, h),
+    // clear of the blocks in front, which come up when their row is picked
+    label: cam.on('top', Math.max(n, front(r) + 0.2) + 0.55, r.b + 0.72),
+    at: r.at.slice(-2),
+    addr: cam.on('top', -0.35, r.b + 0.7),
+  }
+})
+const lower = (row, x) => row.some(y => y.a === x.a - 1 && y.h > x.h + 0.2)   // its left neighbor hides a bit of it
+const heights = letters.map(l => l.h)
+const tiles = letters.map((l, i) => ({
+  ...l,
+  ...block(l.a, l.b, l.h, l.col ? heights[i - 1] : 0, l.col < wide - 1 ? heights[i + 1] ?? 0 : 0),
+})).sort((x, y) => x.b - y.b || y.a - x.a)
+
+const lines = letters.filter(l => !l.col).map(l => ({ i: l.i, d: shade(l.a, l.b, heights.slice(l.i, l.i + wide)) }))
+
+const size = small ? 18 : 19
+const push = h => cam.slide(cam.cast[0] * h, cam.cast[1] * h).join('px,') + 'px'
+if (!small) cam.at(16, rows[7].b)     // room for the longest line of text
+const marks = small ? [] : [['start:', -1.85], ['msg:', text]]
+
+// the instruction pointer, a slab with a nose, left of the row it points at
+// (it may stick out of the picture)
+const [r0, r1, r2, rh] = [-2.75, -1.75, -1.3, 0.3], size0 = { ...cam.box }
+const rip = small ? null : {
+  t: cam.poly([r0, 0, rh], [r1, 0, rh], [r2, 0.5, rh], [r1, 1, rh], [r0, 1, rh]),
+  f: cam.front(r0, 1, 0, r1 - r0, rh),
+  n: cam.poly([r1, 1, rh], [r2, 0.5, rh], [r2, 0.5, 0], [r1, 1, 0]),
+  e: cam.end(r0, 0, 0, 1, rh),
+  s: cam.poly([r0 + 0.2, 0.15, 0], [r1 + 0.2, 0.15, 0], [r2 + 0.2, 0.65, 0], [r1 + 0.2, 1.15, 0], [r0 + 0.2, 1.15, 0]),
+  text: cam.on('top', (r0 + r1) / 2 + 0.05, 0.7, rh),
+  at: rows.map(r => cam.slide(0, r.b).join('px,') + 'px'),
+}
+Object.assign(cam.box, size0)
+---
+<svg class:list={['iso', 'scene', small ? 'small' : 'big']} viewBox={cam.view(small ? 34 : 10, small ? 8 : 30, small ? 6 : 24, small ? 24 : 30)} style={`--top:${cam.face('top')};--front:${cam.face('front')};--push:${push(0.4)}`} role="img"
+  aria-label="The program test/hello.asm as solid blocks. Each of its eleven instructions is a row, each byte a block, colored by whether it is a prefix, an opcode, a ModRM byte, a displacement or an immediate. In front stands the text it prints: Mnemonic online. x86-64, no CRT, just kernel32.">
+  <g class="casts">
+    {drawn.map(r => <path class:list={['cast', { on: r.i === 7 }]} data-row={r.i} style={`--i:${r.i}`} d={r.shade} />)}
+    {lines.map(l => <path class="cast say" style={`--i:${l.i}`} d={l.d} />)}
+  </g>
+  {marks.map(([t, b]) => <text class="on-ground mark" font-size="19" text-anchor={t === 'msg:' ? 'end' : 'start'} transform={cam.on('top', t === 'msg:' ? left - 0.45 : 0, b + 0.72)}>{t}</text>)}
+  {rip && (
+    <g class="rip modrm" data-at={rip.at.join(' ')} style={`transform:translate(${rip.at[7]})`}>
+      <path class="cast" opacity="0.5" d={rip.s} />
+      <path class="f" d={rip.f} /><path class="f" d={rip.n} /><path class="e" d={rip.e} /><path class="t" d={rip.t} />
+      <text font-size="15" text-anchor="middle" transform={rip.text}>rip</text>
+    </g>
+  )}
+  {drawn.map(r => (
+    <g class:list={['row', { on: r.i === 7 }]} data-row={r.i} style={`--i:${r.i}`}>
+      <path class="reach" d={cam.top(-1.4, r.b - 0.2, 0, small ? 11 : 17, pitch)} />
+      <text class="on-ground addr" font-size={size * 0.85} text-anchor="end" transform={r.addr}>{r.at}</text>
+      {!small && <text class="on-ground says" font-size={size} transform={r.label}>{r.src}</text>}
+      {r.hole && <Hole cam={cam} b={r.b} d={d} {...r.hole} />}
+      <g class="solid">
+        {r.blocks.map(x => (
+          <g class={x.kind}>
+            {x.onto && <path class="onto" d={x.onto} />}
+            <path class="f" d={x.front} />
+            {x.end && <path class="e" d={x.end} />}
+            <path class="t" d={x.top} />
+            <path class="edge" d={x.edge} />
+            <text class="hex" {...cam.spot('top', x.a + (lower(r.blocks, x) ? 0.62 : 0.53), r.b + 0.74, x.h)}>{x.hex}</text>
+          </g>
+        ))}
+      </g>
+    </g>
+  ))}
+  {tiles.map(t => (
+    <g class="imm say" style={`--i:${t.i}`}>
+      {t.onto && <path class="onto" d={t.onto} />}
+      <path class="f" d={t.front} />
+      {t.end && <path class="e" d={t.end} />}
+      <path class="t" d={t.top} />
+      <path class="edge" d={t.edge} />
+      {t.ch
+        ? <><text class="ch" {...cam.spot('top', t.a + 0.5, t.b + 0.74, t.h)}>{t.ch}</text>
+          {(!small || t.i < 8) && <text class="hx" {...cam.spot('front', t.a + 0.5, t.b + d, t.h - (small ? 0.55 : 0.42))}>{t.hex}</text>}</>
+        : <text class="blank" {...cam.spot('top', t.a + 0.5, t.b + (small ? 0.7 : 0.66), t.h)}>{t.hex}</text>}
+    </g>
+  ))}
+</svg>
+
+<style is:global>
+  .scene :is(.hex, .ch, .hx, .blank) {
+    text-anchor: middle;
+    transform: var(--top);
+  }
+  .scene .hex {
+    font-size: 17px;
+  }
+  .scene .blank {
+    font-size: 13.7px;
+  }
+  .scene .casts {
+    opacity: var(--cast);
+  }
+  .scene .casts .cast {
+    opacity: 1;
+  }
+  .scene .onto {
+    fill: #000;
+    opacity: 0.25;
+  }
+  .scene .reach {
+    fill: transparent;
+  }
+  .scene .on-ground.mark {
+    font-weight: 700;
+  }
+  .scene .ch {
+    font-size: 24.7px;
+    font-weight: 800;
+  }
+  .scene .hx {
+    fill: #2a251e;
+    font-size: 10.5px;
+    font-weight: 500;
+    transform: var(--front);
+  }
+  /* drawn at three quarters on a phone, so everything is a size bigger, and narrower to fit */
+  .scene.small :is(.hex, .blank, .addr) {
+    font-size: 17px;
+    font-stretch: 78%;
+  }
+  .scene.small :is(.hx, .blank) {
+    font-size: 15px;
+    font-stretch: 78%;
+  }
+  .scene.small .ch {
+    font-size: 20px;
+  }
+
+  /* the row that rip points at comes up */
+  .scene .row {
+    cursor: pointer;
+  }
+  .scene :is(.solid, .cast, .say),
+  .scene .rip {
+    transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+  .scene .row.on .solid {
+    transform: translateY(-12px);
+  }
+  .scene .cast.on {
+    transform: translate(var(--push));
+  }
+  .scene .row.on :is(.says, .addr) {
+    fill: var(--op-ink);
+  }
+  .scene .row.on .says {
+    font-weight: 700;
+  }
+
+  /* when the page opens the blocks are set down, in the order they are in memory. only if the
+     script is there too, which keeps them from falling again after another animation */
+  @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+    .scene:not(.done) .solid {
+      animation: land 0.5s calc(var(--i) * 55ms) cubic-bezier(0.3, 0.9, 0.4, 1) backwards;
+    }
+    .scene:not(.done) .say:not(.cast) {
+      animation: land 0.45s calc(700ms + var(--i) * 14ms) cubic-bezier(0.3, 0.9, 0.4, 1) backwards;
+    }
+    .scene:not(.done) .casts .cast {
+      animation: fade 0.5s calc(var(--i) * 55ms) backwards;
+    }
+    .scene:not(.done) .casts .cast.say {
+      animation-delay: calc(700ms + var(--i) * 14ms);
+    }
+    .scene.print .say:not(.cast) {
+      animation: up 0.5s calc(var(--i) * 26ms);
+    }
+    @keyframes land {
+      from {
+        transform: translateY(-80px);
+        opacity: 0;
+      }
+    }
+    @keyframes fade {
+      from {
+        opacity: 0;
+      }
+    }
+    @keyframes up {
+      35% {
+        transform: translateY(-22px);
+      }
+    }
+  }
+</style>

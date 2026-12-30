@@ -1,67 +1,95 @@
 ---
-// c = a b for one mma.sync.m16n8k16, with the cells one lane has in its registers filled in.
-// lane = 4g + t. a: rows g and g+8, k pairs 2t and 2t+8. b: column g, the same k. c: rows g
-// and g+8, columns 2t and 2t+1
+// c = a b for one mma.sync.m16n8k16, as three tiles with the cells one lane has in its registers
+// standing up. lane = 4g + t. a: rows g and g+8, k pairs 2t and 2t+8. b: column g, the same k.
+// c: rows g and g+8, columns 2t and 2t+1. a number of c has 32 bits and one of a or b has 16, so
+// c is twice as thick
+import Solid from '../Solid.astro'
+import { camera, lying } from '../../lib/iso.js'
+
 const g = 2
 const t = 1
+const ks = [2 * t, 2 * t + 8]
+const gs = [g, g + 8]
 const alt =
-  'Three grids: A with 16 rows and 16 columns, B with 16 rows and 8 columns above C, which has 16 rows and 8 columns. Lane 9 holds four pairs of cells in rows 2 and 10 of A, two pairs in column 2 of B, and four single cells in rows 2 and 10 of C.'
+  'Three tiles: A with 16 rows and 16 columns, B with 16 rows and 8 columns above C, which has 16 rows and 8 columns. Lane 9 holds four pairs of cells in rows 2 and 10 of A, two pairs in column 2 of B, and four single cells in rows 2 and 10 of C.'
 
-const draw = w => {
-  const big = w > 400
-  const s = big ? 18 : 11
-  const gap = big ? 34 : 24
-  const x0 = big ? 72 : 46
-  const y0 = 28
-  const xb = x0 + 16 * s + gap
-  const yc = y0 + 16 * s + gap
-  return { w, big, s, x0, y0, xb, yc, h: yc + 16 * s + 26 }
+const draw = small => {
+  const cam = camera({ u: small ? 9.3 : 17, ...lying(small) })
+  const gap = small ? 2.8 : 2.4
+  const thin = small ? 0.7 : 0.6
+  const up = small ? 1 : 0.95
+  // where c lies: a is left of it and b behind it
+  const c = 16 + gap
+  const tiles = [
+    { a: c, b: 0, w: 8, h: thin, held: ks.map(k => ({ a: c + g, b: k, w: 1, d: 2 })) },
+    { a: c, b: c, w: 8, h: 2 * thin, held: gs.flatMap(r => [2 * t + 1, 2 * t].map(n => ({ a: c + n + 0.1, b: c + r + 0.05, w: 0.8, d: 0.9 }))) },
+    { a: 0, b: c, w: 16, h: thin, held: gs.flatMap(r => [...ks].reverse().map(k => ({ a: k, b: c + r, w: 2, d: 1 }))) },
+  ].map(x => ({
+    ...x,
+    grid: [
+      ...Array.from({ length: x.w - 1 }, (_, i) => cam.line([x.a + i + 1, x.b, x.h], [x.a + i + 1, x.b + 16, x.h], [x.a + i + 1, x.b + 16, 0])),
+      ...Array.from({ length: 15 }, (_, i) => cam.line([x.a, x.b + i + 1, x.h], [x.a + x.w, x.b + i + 1, x.h])),
+    ].join(''),
+    // the shadows of the cells fall on the tile
+    dark: x.held.map(y => cam.top(y.a + 0.9 * up, y.b + 0.5 * up, x.h, y.w, y.d)).join(''),
+    held: x.held.map(y => ({
+      ...y, z: x.h,
+      seam: y.w > 1 ? cam.line([y.a + 1, y.b, x.h + up], [y.a + 1, y.b + 1, x.h + up], [y.a + 1, y.b + 1, x.h])
+        : y.d > 1 ? cam.line([y.a, y.b + 1, x.h], [y.a, y.b + 1, x.h + up], [y.a + 1, y.b + 1, x.h + up]) : '',
+    })),
+  }))
+  const shadows = tiles.map(x => cam.shadow(x.a, x.b, x.w, 16, x.h))
+  for (const x of tiles) cam.room(x.a, x.b, 0, x.w, 16, x.h)
+
+  // names and rows are written on the ground, at the edges of the tiles
+  const size = small ? 14 : 15
+  const low = (size * 0.36) / cam.u, out = small ? 1.7 : 1.15
+  const behind = small ? 1.05 : 1.25                      // the tiles hide a strip of the ground
+  const on = (a, b) => cam.on('top', a, b)
+  const words = [
+    { at: on(c, -behind), name: 'B', what: small ? ', k down' : ', k down, n across' },
+    { at: on(0, c - behind), name: 'A', what: small ? ', k across' : ', rows down, k across' },
+    { at: on(c + 8 + out, c + 1), name: 'C' },
+    ...gs.map((r, i) => ({ at: on(-out * 0.7, c + r + 0.5 + low), q: i ? 'g + 8' : 'g', end: true })),
+    ...ks.map((k, i) => ({ at: on(k, c + 16 + out + 2 * low), q: i ? '2t + 8' : '2t' })),
+    { at: on(c + 2 * t, c + 16 + out + 2 * low), q: '2t' },
+    ...(small ? [] : ks.map((k, i) => ({ at: on(c + 8 + out, k + 1 + low), q: i ? '2t + 8' : '2t' }))),
+  ]
+  const view = small ? cam.view(36, 30, 6, 24) : cam.view(48, 32, 24, 26)
+  return { small, cam, up, size, tiles, shadows, words, view, corner: view.split(' ').map(Number) }
 }
-const cells = (rows, cols) => Array.from({ length: rows * cols }, (_, i) => [i % cols, Math.floor(i / cols)])
 ---
-{[656, 350].map(draw).map(({ w, big, s, x0, y0, xb, yc, h }) => {
-  const at = (x, y, wide, tall) => ({ x, y, width: wide * s - 2, height: tall * s - 2 })
-  const mid = big ? 5 : 4
-  return (
-    <svg class={big ? 'big' : 'small'} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={alt}>
-      {cells(16, 16).map(([x, y]) => <rect class="band" {...at(x0 + x * s, yc + y * s, 1, 1)} />)}
-      {cells(16, 8).map(([x, y]) => <rect class="band" {...at(xb + x * s, y0 + y * s, 1, 1)} />)}
-      {cells(16, 8).map(([x, y]) => <rect class="band" {...at(xb + x * s, yc + y * s, 1, 1)} />)}
-
-      {[g, g + 8].map(r => [2 * t, 2 * t + 8].map(k => <rect class="gpu" {...at(x0 + k * s, yc + r * s, 2, 1)} />))}
-      {[2 * t, 2 * t + 8].map(k => <rect class="gpu" {...at(xb + g * s, y0 + k * s, 1, 2)} />)}
-      {[g, g + 8].map(r => [2 * t, 2 * t + 1].map(n => <rect class="gpu" {...at(xb + n * s, yc + r * s, 1, 1)} />))}
-
-      <text x="0" y="18" class="b">{big ? 'What lane 9 holds' : 'Lane 9'}</text>
-      {big ? (
+{[false, true].map(draw).map(({ small, cam, up, size, tiles, shadows, words, view, corner: [x, y] }) => (
+  <svg class:list={['iso', small ? 'small' : 'big']} viewBox={view} style={`--w:${view.split(' ')[2]}`} role="img" aria-label={alt}>
+    <path class="cast" d={shadows.join('')} />
+    {tiles.map(x => (
+      <>
+        <Solid cam={cam} a={x.a} b={x.b} w={x.w} d={16} h={x.h} kind="prefix"><path class="lines" d={x.grid} /></Solid>
+        <path class="cast" d={x.dark} />
+        {x.held.map(({ seam, ...y }) => <Solid cam={cam} {...y} h={up} kind="opcode">{seam && <path class="lines" d={seam} />}</Solid>)}
+      </>
+    ))}
+    {words.map(w => (
+      <text class:list={['on-ground', { addr: w.q }]} font-size={size} text-anchor={w.end ? 'end' : null} transform={w.at}>{w.name && <tspan font-weight="800">{w.name}</tspan>}{w.what ?? w.q}</text>
+    ))}
+    <g class="flat">
+      {small ? (
         <>
-          <text x="0" y="46">A: 4 registers, 2 bf16 in each</text>
-          <text x="0" y="70">B: 2 registers, 2 bf16 in each</text>
-          <text x="0" y="94">C: 4 registers, 1 fp32 in each</text>
-          <text x="0" y="130" class="q">9 = 4 × 2 + 1, so g = 2 and t = 1</text>
+          <text class="b" x={x} y={y + 14}>Lane 9</text>
+          <text x={x} y={y + 35}>g = 2, t = 1</text>
+          <text x={x} y={y + 64}>A: 4 registers</text>
+          <text x={x} y={y + 85}>B: 2 registers</text>
+          <text x={x} y={y + 106}>C: 4 floats</text>
         </>
       ) : (
         <>
-          <text x="0" y="42">g = 2, t = 1</text>
-          <text x="0" y="70">A: 4 registers</text>
-          <text x="0" y="92">B: 2 registers</text>
-          <text x="0" y="114">C: 4 floats</text>
+          <text class="b" x={x} y={y + 104}>What lane 9 holds</text>
+          <text x={x} y={y + 130}>A: 4 registers, 2 bf16 in each</text>
+          <text x={x} y={y + 153}>B: 2 registers, 2 bf16 in each</text>
+          <text x={x} y={y + 176}>C: 4 registers, 1 fp32 in each</text>
+          <text class="q" x={x} y={y + 208}>9 = 4 × 2 + 1, so g = 2 and t = 1</text>
         </>
       )}
-
-      <text x={xb} y="18"><tspan class="b">B</tspan>{big ? ', k down, n across' : ', k down'}</text>
-      <text x={x0} y={yc - (big ? 12 : 6)}><tspan class="b">A</tspan>{big ? ', rows down, k across' : ', k across'}</text>
-      <text x={xb + 8 * s + 8} y={yc + 14} class="b">C</text>
-      {[g, g + 8].map((r, i) => (
-        <text class="q" x={x0 - 8} y={yc + r * s + s / 2 + mid} text-anchor="end">{i ? 'g + 8' : 'g'}</text>
-      ))}
-      {[2 * t, 2 * t + 8].map((k, i) => (
-        <text class="q" x={x0 + (k + 1) * s - 1} y={yc + 16 * s + 17} text-anchor="middle">{i ? '2t + 8' : '2t'}</text>
-      ))}
-      <text class="q" x={xb + (2 * t + 1) * s - 1} y={yc + 16 * s + 17} text-anchor="middle">2t</text>
-      {big && [2 * t, 2 * t + 8].map((k, i) => (
-        <text class="q" x={xb + 8 * s + 8} y={y0 + (k + 1) * s + mid - 1}>{i ? '2t + 8' : '2t'}</text>
-      ))}
-    </svg>
-  )
-})}
+    </g>
+  </svg>
+))}

@@ -1,14 +1,43 @@
 ---
 import Base from '../layouts/Base.astro'
+import Nowhere from '../components/Nowhere.astro'
 ---
 <Base>
   <div class="sheet">
     <div class="doc">
-      <h1>There’s no page here</h1>
-      <p>
-        This address doesn’t lead anywhere, so here are the <a href="/">home page</a>, the <a href="/chat">chat</a> and
-        the <a href="/chapters">chapters</a>.
-      </p>
+      <div class="lost">
+        <div>
+          <h1>There’s no page here</h1>
+          <p>
+            This address doesn’t lead anywhere, so here are the <a href="/">home page</a>, the <a href="/chat">chat</a> and
+            the <a href="/chapters">chapters</a>.
+          </p>
+        </div>
+        <Nowhere />
+      </div>
     </div>
   </div>
 </Base>
+
+<style>
+  .doc > .lost {
+    max-width: none;
+  }
+  .lost p {
+    max-width: 26rem;
+  }
+  .lost :global(.nowhere) {
+    margin-top: 2.5rem;
+  }
+  @media (min-width: 1180px) {
+    .lost {
+      display: grid;
+      grid-template-columns: 30rem minmax(0, 1fr);
+      align-items: start;
+    }
+    .lost :global(.nowhere) {
+      margin-top: -1rem;
+      justify-self: end;
+    }
+  }
+</style>

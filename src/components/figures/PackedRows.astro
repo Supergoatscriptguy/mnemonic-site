@@ -1,50 +1,72 @@
 ---
 // two rows of chat training data as bin\chatpack fills them. each number is a stretch of
-// tokens, in turn what the model only reads and what it learns to write. not real rows
+// tokens, in turn what the model only reads and what it learns to write. a token it learns to
+// write has its top bit set, so it stands higher. not real rows
+import Hole from '../Hole.astro'
+import Solid from '../Solid.astro'
+import { camera, lying } from '../../lib/iso.js'
+
 const alt =
   'Two rows of 2,048 tokens. The first holds three conversations one after another and then some padding. The second starts with a short identity conversation, and two ordinary ones and padding follow. In every conversation, the user’s messages are marked as tokens the model only reads, and the replies as tokens it learns to write.'
 const rows = [
   { note: 'conversations until nothing more fits', convs: [[34, 92, 26, 84], [58, 150], [18, 52, 14, 46]] },
   { note: 'an identity conversation only goes first', convs: [[14, 34], [44, 118, 30, 104], [66, 160]] },
 ]
-const draw = w => {
-  const big = w > 400
-  const k = w / 656
-  return {
-    w, big,
-    rows: rows.map(r => {
-      let x = 0
-      const cells = r.convs.flatMap(c => {
-        const from = x
-        const parts = c.map((n, i) => {
-          const cell = { x, w: n * k - 1.5, cls: i % 2 ? 'cpu' : 'cpu-wash' }
-          x += n * k
-          return cell
-        })
-        x += big ? 6 : 4
-        return [{ from, to: from + c.reduce((a, b) => a + b) * k - 1.5 }, ...parts]
+const key = [['modrm', 'tokens it learns to write'], ['imm', 'tokens it only reads'], ['hole', 'padding']]
+const all = 656
+
+const draw = small => {
+  const cam = camera({ u: small ? 26 : 40, ...lying(small) })
+  const long = small ? 13 : 16
+  const k = long / all
+  const [low, high] = small ? [0.45, 0.85] : [0.4, 0.8]
+  const deep = small ? 1.1 : 1
+  const lanes = rows.map((r, i) => {
+    let a = 0
+    const b = i * (small ? 3.6 : 3.4)
+    const convs = r.convs.map(c => {
+      const from = a
+      const parts = c.map((n, j) => {
+        const p = { a, b, w: n * k - 0.03, d: deep, h: j % 2 ? high : low, kind: j % 2 ? 'modrm' : 'imm' }
+        a += n * k
+        return p
       })
-      return { note: r.note, cells, pad: x }
-    }),
-  }
+      const to = a - 0.03
+      a += 0.16
+      return { parts, wire: cam.line([from, b, high + 0.2], [from, b, high + 0.5], [to, b, high + 0.5], [to, b, high + 0.2]) }
+    })
+    return { b, note: r.note, convs, pad: { a, b, w: long - a, d: deep } }
+  })
+  const shadows = lanes.flatMap(l => l.convs.flatMap(c => c.parts.map(p => cam.shadow(p.a, p.b, p.w, p.d, p.h))))
+  for (const l of lanes) cam.room(0, l.b, 0, long, deep, high + 0.5)
+  const p = (...at) => cam.at(...at).map(Math.round)
+  const view = small ? cam.view(4, 14, 4, 136) : cam.view(4, 4, 8, 92)
+  const [x, , , h] = view.split(' ').map(Number)
+  // the first note is above the beginning of its row, the second one below it
+  const notes = [[x + 4, p(0, 0, high + 0.5)[1] - (small ? 50 : 104)], [small ? x + 4 : p(0.3, lanes[1].b + deep)[0], p(0.3, lanes[1].b + deep)[1] + (small ? 28 : 34)]]
+  const bottom = +view.split(' ')[1] + h
+  const keys = key.map(([kind, text], i) => ({ kind, text, x: x + 4 + (small ? 0 : [0, 220, 408][i]), y: small ? bottom - 74 + i * 26 : bottom - 26 }))
+  return { small, cam, lanes, shadows, view, notes, keys }
 }
 ---
-{[656, 350].map(draw).map(({ w, big, rows }) => (
-  <svg class={big ? 'big' : 'small'} viewBox={`0 0 ${w} ${big ? 224 : 268}`} role="img" aria-label={alt}>
-    {rows.map((r, i) => (
-      <g transform={`translate(0 ${i * 88})`}>
-        <text x="0" y="16">{r.note}</text>
-        {r.cells.map(c => c.cls
-          ? <rect class={c.cls} x={c.x} y="36" width={c.w} height="34" />
-          : <path class="ln" d={`M${c.from + 0.75} 33 V27 H${c.to - 0.75} V33`} />)}
-        <rect class="ln" x={r.pad + 0.75} y="36.75" width={w - r.pad - 1.5} height="32.5" />
+{[false, true].map(draw).map(({ small, cam, lanes, shadows, view, notes, keys }) => (
+  <svg class:list={['iso', small ? 'small' : 'big']} viewBox={view} style={`--w:${view.split(' ')[2]}`} role="img" aria-label={alt}>
+    <path class="cast" d={shadows.join('')} />
+    {lanes.map((l, i) => (
+      <>
+        <Hole cam={cam} {...l.pad} ribs={0} id={`pad-${i}-${small}`} />
+        <path class="wire" d={l.convs.map(c => c.wire).join('')} />
+        {l.convs.flatMap(c => c.parts).reverse().map(p => <Solid cam={cam} {...p} />)}
+      </>
+    ))}
+    {keys.map(k => (
+      <g class={k.kind} transform={`translate(${k.x} ${k.y})`}>
+        {k.kind === 'hole' ? <><path class="floor" d="M1 1h20v16h-20z" /><path class="lip" d="M1 1h20v16h-20z" /></> : <><path class="t" d="M0 0h22v12h-22z" /><path class="f" d="M0 12h22v6h-22z" /></>}
       </g>
     ))}
-    {[['cpu', 'tokens it learns to write'], ['cpu-wash', 'tokens it only reads'], ['ln', 'padding']].map(([cls, t], i) => (
-      <g transform={big ? `translate(${[0, 214, 396][i]} 192)` : `translate(0 ${188 + i * 26})`}>
-        <rect class={cls} x="0.75" y="0.75" width="20" height="16" />
-        <text x="30" y="14">{t}</text>
-      </g>
-    ))}
+    <g class="flat">
+      {lanes.map((l, i) => <text x={notes[i][0]} y={notes[i][1]}>{l.note}</text>)}
+      {keys.map(k => <text x={k.x + 32} y={k.y + 14}>{k.text}</text>)}
+    </g>
   </svg>
 ))}

@@ -3,8 +3,15 @@ layout: ../layouts/Page.astro
 title: The models
 lead: I’ve trained three sizes of Mnemonic so far. Here is which one to pick, what they sound like, and how to run them.
 ---
+import Answers from '../components/Answers.astro'
+import Downloads from '../components/Downloads.astro'
+import Lineup from '../components/Lineup.astro'
 import { kit } from '../components/mdx.js'
+import '../styles/models.css'
 export const components = kit
+export const files = 'https://huggingface.co/SuperGoatScriptGuy/Mnemonic/resolve/main/'
+
+<Lineup>
 
 | | 126M | 300M | 755M |
 | --- | ---: | ---: | ---: |
@@ -12,6 +19,8 @@ export const components = kit
 | Memory, MB | 163 | 409 | 995 |
 | Tokens a second on my CPU | 540 | 220 | 85 |
 | Validation loss, lower is better | 3.101 | 2.841 | 2.633 |
+
+</Lineup>
 
 <Note>The sizes, the memory and the speed are for the int8 files, the ones I'd use. The memory is what the browser needs, and the speed is from `bin\chat` on a Core Ultra 7 265F, with 12 threads.</Note>
 
@@ -24,6 +33,8 @@ The quickest way to try one is [the chat page](/chat), which starts with the 300
 Here are four questions with the real answers of the two bigger models, word for word, mistakes included. I ran both in
 int8 on the CPU at temperature 0, with each question in a fresh chat and at most 220 tokens for a reply.
 
+<Answers>
+
 ### "Hi! Who are you?"
 
 <Said who="755M">
@@ -33,6 +44,10 @@ Hi! I'm Mnemonic, an AI assistant. What can I help you with today?
 <Said who="300M">
 Hi! I'm Mnemonic, a compact AI assistant built entirely in hand-written assembly. What can I help you with today?
 </Said>
+
+</Answers>
+
+<Answers>
 
 ### "Why is the sky blue?"
 
@@ -54,6 +69,10 @@ its blue color.
 
 <Fragment slot="note">The 300M has it wrong. Light bouncing off the oceans has nothing to do with it.</Fragment>
 </Said>
+
+</Answers>
+
+<Answers>
 
 ### "Write a Python function that checks whether a number is prime."
 
@@ -90,6 +109,10 @@ This function works by checking if the input number `n` is divisible by any numb
 it finds any divisor, it immediately returns `False`. If it doesn't find any divisors, it returns `True`. *(cut)*
 </Said>
 
+</Answers>
+
+<Answers>
+
 ### "What is 17 times 23?"
 
 <Said who="755M">
@@ -107,6 +130,8 @@ To convert 17 times 23 to a decimal, we can use the formula for the sum of an ar
 In this case, n = 17, a = 23, and n/2 = 5. So, the sum is 17 \* (5/2) + 1 = 17 \* 5/2 + 1 = 17 \* 5/2 = 17 \* 5/2 = 17 \* 5/2 *(cut)*
 </Said>
 
+</Answers>
+
 When I checked 589 replies of the 755M, a bit under half held up. I haven't counted for the smaller ones. Where the rest
 go wrong is in [Teaching it to chat](/chapters/chat-tuning#whats-still-wrong).
 
@@ -121,11 +146,11 @@ The plain name gives you the 755M:
 For another model or format, put its tag after the name, as in `ollama run supergoatscriptguy/mnemonic:300m-q4_0`. Q8_0
 stores a weight in 8 bits, Q4_0 in 4.
 
-| | Q8_0 | Q4_0 | F16 |
-| --- | --- | --- | --- |
-| 755M | `:755m`<br />803 MB | `:755m-q4_0`<br />451 MB | `:755m-f16`<br />1.5 GB |
-| 300M | `:300m`<br />324 MB | `:300m-q4_0`<br />189 MB | `:300m-f16`<br />610 MB |
-| 126M | `:126m`<br />135 MB | `:126m-q4_0`<br />85 MB | `:126m-f16`<br />253 MB |
+<Downloads picked=":755m" cols={['Q8_0', 'Q4_0', 'F16']} rows={[
+  ['755M', [':755m', '803 MB'], [':755m-q4_0', '451 MB'], [':755m-f16', '1.5 GB']],
+  ['300M', [':300m', '324 MB'], [':300m-q4_0', '189 MB'], [':300m-f16', '610 MB']],
+  ['126M', [':126m', '135 MB'], [':126m-q4_0', '85 MB'], [':126m-f16', '253 MB']],
+]} />
 
 ### If it starts to repeat itself
 
@@ -185,11 +210,11 @@ Settings go after the name, as in `.\bin\chat temp=0.5 threads=8`:
 The model files for my own engines are on [Hugging Face](https://huggingface.co/SuperGoatScriptGuy/Mnemonic). int8 answers
 like full precision at a quarter of the size. int4 is about 40% smaller again and slightly worse.
 
-| | int8 | int4 |
-| --- | --- | --- |
-| 755M | [mnemonic-755m-q8.mnm](https://huggingface.co/SuperGoatScriptGuy/Mnemonic/resolve/main/mnemonic-755m-q8.mnm), 757 MB | [mnemonic-755m-q4.mnm](https://huggingface.co/SuperGoatScriptGuy/Mnemonic/resolve/main/mnemonic-755m-q4.mnm), 472 MB |
-| 300M | [mnemonic-300m-q8.mnm](https://huggingface.co/SuperGoatScriptGuy/Mnemonic/resolve/main/mnemonic-300m-q8.mnm), 305 MB | [mnemonic-300m-q4.mnm](https://huggingface.co/SuperGoatScriptGuy/Mnemonic/resolve/main/mnemonic-300m-q4.mnm), 190 MB |
-| 126M | [mnemonic-q8.mnm](https://huggingface.co/SuperGoatScriptGuy/Mnemonic/resolve/main/mnemonic-q8.mnm), 127 MB | [mnemonic-q4.mnm](https://huggingface.co/SuperGoatScriptGuy/Mnemonic/resolve/main/mnemonic-q4.mnm), 79 MB |
+<Downloads picked="mnemonic-755m-q8.mnm" cols={['int8', 'int4']} rows={[
+  ['755M', ['mnemonic-755m-q8.mnm', '757 MB', files + 'mnemonic-755m-q8.mnm'], ['mnemonic-755m-q4.mnm', '472 MB', files + 'mnemonic-755m-q4.mnm']],
+  ['300M', ['mnemonic-300m-q8.mnm', '305 MB', files + 'mnemonic-300m-q8.mnm'], ['mnemonic-300m-q4.mnm', '190 MB', files + 'mnemonic-300m-q4.mnm']],
+  ['126M', ['mnemonic-q8.mnm', '127 MB', files + 'mnemonic-q8.mnm'], ['mnemonic-q4.mnm', '79 MB', files + 'mnemonic-q4.mnm']],
+]} />
 
 ## What they're made of
 

@@ -1,0 +1,236 @@
+/* the solid part: slabs, keys, cards, blocks, and what's sunk into them.
+   a slab is seen from the front and a little from above, so it shows its top and its front.
+   --d is how thick it is. the front hangs below the box, which is why the margin is as big */
+
+.slab,
+.key {
+  --d: 12px;
+  margin-bottom: var(--d);
+  border-radius: 3px;
+  background: var(--slab);
+  box-shadow:
+    inset 0 -1px 0 var(--slab-lit),
+    0 var(--d) 0 var(--slab-front),
+    calc(var(--d) * 0.8) calc(var(--d) * 1.75) calc(var(--d) * 0.6) var(--shade);
+}
+
+/* the same slab made of ivory, which is what values are: a message, a file, the picked card */
+.ivory {
+  --slab: var(--imm);
+  --slab-lit: #fff;
+  --slab-front: var(--imm-front);
+  --slab-front-ink: var(--cut);
+  --ink: var(--cut);
+  --muted: #504839;
+  --key: #d3cab8;
+  --key-lit: #fff;
+  --key-front: #7f7667;
+  --link: #c4420f;
+  --cpu: #2c4ca3;
+  color: var(--cut);
+}
+
+/* a slab that's a link. it goes down as far as it is thick, like a key */
+a.slab {
+  display: block;
+  text-decoration: none;
+  transition: transform 90ms, box-shadow 90ms;
+}
+
+a.slab:hover {
+  background: var(--key);
+}
+
+a.slab:active {
+  transform: translateY(calc(var(--d) - 2px));
+  box-shadow: inset 0 -1px 0 var(--slab-lit), 0 2px 0 var(--slab-front);
+}
+
+/* --- keys --- */
+
+.key {
+  --slab: var(--key);
+  --slab-lit: var(--key-lit);
+  --slab-front: var(--key-front);
+  --d: 6px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  margin-block: 0 6px;
+  padding: 0.35rem 1rem;
+  border: 0;
+  color: var(--ink);
+  font: 600 1rem/1.2 var(--text);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 90ms, box-shadow 90ms, background-color 90ms;
+}
+
+.key:hover {
+  background: var(--slab-lit);
+}
+
+.key:active {
+  --d: 1px;
+  transform: translateY(5px);
+}
+
+/* what the page is for. one a screen */
+.act {
+  --slab: var(--op);
+  --slab-lit: #ffb08e;
+  --slab-front: var(--op-front);
+  color: var(--cut);
+}
+
+.large {
+  --d: 9px;
+  min-height: 3.25rem;
+  margin-bottom: 9px;
+  padding-inline: 1.6rem;
+  font-size: 1.1875rem;
+  font-weight: 700;
+  white-space: normal;
+}
+
+.large:active {
+  transform: translateY(8px);
+}
+
+/* which one it is: blue, and it stays down. a label with a radio button in it gets the class */
+.key[aria-current],
+.key[aria-pressed='true'],
+.key.on {
+  --slab: var(--modrm);
+  --slab-lit: #a9c2ff;
+  --slab-front: var(--modrm-front);
+  --d: 2px;
+  color: var(--cut);
+  transform: translateY(4px);
+}
+
+.key:has(input:focus-visible) {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* a radio button or a check box fills its key, invisible */
+.key > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* nothing to press, so it lies flush with the ground */
+.key:disabled {
+  --d: 1px;
+  background: var(--groove-lit);
+  color: var(--muted);
+  transform: translateY(5px);
+  cursor: default;
+}
+
+/* keys in a row */
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+/* --- sunk: a text box, the commands to type --- */
+
+.field {
+  width: 100%;
+  border: 0;
+  border-radius: 2px;
+  background: var(--sunk);
+  box-shadow: inset 0 6px 0 var(--sunk-shade), inset 0 -1px 0 var(--slab-lit);
+  color: var(--ink);
+  font: 400 1.125rem/1.5 var(--text);
+  padding: 0.8rem 1rem;
+}
+
+.field::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+/* --- cards that are as thick as what they stand for ---
+   <div class="card"><div class="face">...</div><div class="front" style="--d: 76px"></div></div>
+   with a line every 10 px. `ivory` on the card when it's the picked one */
+
+.card {
+  --line: 10px;
+}
+
+.card > .face {
+  padding: 1.2rem 1.3rem 1.3rem;
+  border-radius: 3px 3px 0 0;
+  background: var(--slab);
+  box-shadow: inset 0 -1px 0 var(--slab-lit);
+}
+
+.card > .front {
+  height: var(--d, 12px);
+  border-radius: 0 0 3px 3px;
+  background: repeating-linear-gradient(transparent 0 calc(var(--line) - 1px), color-mix(in srgb, var(--cut) 75%, transparent) calc(var(--line) - 1px) var(--line)), var(--slab-front);
+  /* thin ones throw a short shadow, thick ones would throw one onto their neighbors */
+  box-shadow: min(1rem, var(--d) * 0.8) min(1.2rem, var(--d) * 0.75) min(1rem, var(--d) * 0.6) var(--shade);
+  transition: height 0.25s;
+}
+
+/* --- what a byte is --- */
+
+.opcode { --t: var(--op); --e: var(--op-end); --f: var(--op-front) }
+.modrm { --t: var(--modrm); --e: var(--modrm-end); --f: var(--modrm-front) }
+.disp { --t: var(--disp); --e: var(--disp-end); --f: var(--disp-front) }
+.imm { --t: var(--imm); --e: var(--imm-end); --f: var(--imm-front) }
+.prefix { --t: var(--prefix); --e: var(--prefix-end); --f: var(--prefix-front) }
+
+/* one block in a line of html, for a byte or a short word */
+.block {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 0 0.45em;
+  border-radius: 1px;
+  background: var(--t);
+  box-shadow: 0 4px 0 var(--f), inset 0 -1px 0 rgb(255 255 255 / 0.35);
+  color: var(--cut);
+  font: 600 0.8125rem/1.6 var(--mono);
+  font-stretch: 87%;
+  white-space: nowrap;
+}
+
+/* a row of bytes, by Bytes.astro and by the listings */
+.bytes {
+  display: inline-flex;
+  gap: 2px;
+  vertical-align: middle;
+}
+
+.bytes i {
+  width: 1.6rem;
+  margin-bottom: 4px;
+  background: var(--t);
+  box-shadow: 0 4px 0 var(--f), inset 0 -1px 0 rgb(255 255 255 / 0.35);
+  color: var(--cut);
+  font: 600 0.75rem/1.5 var(--mono);
+  font-stretch: 87%;
+  text-align: center;
+}
+
+.bytes .hole {
+  margin-block: 2px;
+  background: var(--hole);
+  box-shadow: inset 0 4px 0 var(--hole-dark);
+  color: #cfdcff;
+  font-weight: 400;
+}

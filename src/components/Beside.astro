@@ -1,0 +1,23 @@
+---
+// a small drawing in the right column, right after a heading and as high up as it, with the note
+// under it. on a narrow screen it's between the heading and the text. no caption: the text next to
+// it says it all
+---
+<div class="beside"><slot /></div>
+
+<style is:global>
+  .beside {
+    margin-block: 1.4rem 1.6rem;
+  }
+  .beside svg {
+    margin-inline: auto;
+  }
+  @media (min-width: 1180px) {
+    .doc > .beside {
+      float: right;
+      clear: right;
+      width: var(--side);
+      margin-block: -3.4rem 0.8rem;
+    }
+  }
+</style>

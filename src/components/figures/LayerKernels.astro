@@ -1,6 +1,10 @@
 ---
-// the forward pass of one layer as the kernels it launches, in order, with the residual
-// stream running past them. shaded in copper: kernels on the tensor cores
+// the forward pass of one layer as the kernels it launches, in order, with the residual stream
+// lying behind them. orange: kernels on the tensor cores
+import Solid from '../Solid.astro'
+import { camera, lying } from '../../lib/iso.js'
+import { arrow } from '../../lib/ground.js'
+
 const steps = [
   { name: ['RMSNorm'], kernel: 'rmsnorm', from: true },
   { name: ['QKV', 'matmul'], kernel: 'gemm_tc', mma: true },
@@ -14,52 +18,103 @@ const steps = [
 ]
 const alt =
   'One layer as nine kernel launches: RMSNorm, QKV matmul, RoPE, attention and the output matmul, whose result is added into the residual stream x, then RMSNorm, up matmul, SwiGLU and the down matmul, which adds into x again.'
-const W = 104
-const G = 15
-const top = 104
-const H = 58
-const mid = i => i * (W + G) + W / 2
-const row = i => 14 + i * 50
+
+// a row on a wide screen
+const row = () => {
+  const cam = camera({ u: 46, ...lying(false) })
+  const w = 2.25, d = 1.65, step = 2.82, b = 3.5
+  const boxes = steps.map((s, i) => ({ ...s, a: i * step + (i > 4 ? 0.35 : 0), b, w, d, h: s.mma ? 0.8 : 0.5, kind: s.mma ? 'opcode' : 'prefix' }))
+  const end = boxes[8].a + w
+  const rail = { a: -0.35, b: 0, w: end + 0.6, d: 0.95, h: 0.3 }
+  const mid = x => x.a + w / 2
+  const halves = [[0, 4, 'the attention half'], [5, 8, 'the MLP half']].map(([i, j, text]) => {
+    const [from, to, at] = [boxes[i].a, boxes[j].a + w, b + d + 1.45]
+    return { text, at: cam.on('top', (from + to) / 2, at + 0.75), wire: cam.line([from, at - 0.18], [from, at], [to, at], [to, at - 0.18]) }
+  })
+  cam.room(rail.a, 0, 0, rail.w + 0.9, d, 0.8)
+  cam.at(end, b + d + 2.4)
+  return {
+    cam, boxes, rail, halves,
+    shadows: [cam.shadow(rail.a, 0, rail.w, rail.d, rail.h), ...boxes.map(x => cam.shadow(x.a, b, w, d, x.h))].join(''),
+    // out of x and back into it on the ground, from kernel to kernel at the height of their tops
+    ways: [
+      ...boxes.filter(x => x.from).map(x => arrow(cam, [mid(x), rail.d], [mid(x), b - 0.72])),
+      ...boxes.filter(x => x.add).map(x => arrow(cam, [mid(x), b], [mid(x), rail.d + 0.06])),
+      arrow(cam, [rail.a + rail.w + 0.12, rail.d / 2], [rail.a + rail.w + 0.95, rail.d / 2]),
+    ].join(''),
+    over: boxes.slice(0, -1).flatMap((x, i) => (x.add ? [] : [arrow(cam, [x.a + w + (x.mma ? 0.18 : 0.04), b + d / 2, 0.5], [boxes[i + 1].a - 0.02, b + d / 2, 0.5])])).join(''),
+    adds: boxes.filter(x => x.add).map(x => cam.on('top', mid(x) - 0.3, 1.95)),
+    kernels: boxes.map(x => cam.on('top', x.a + 0.06, b + d + 0.78)),
+    view: cam.view(4, 8, 4, 8),
+  }
+}
+
+// a column on a narrow one
+const column = () => {
+  const cam = camera({ u: 21.5, ...lying(true) })
+  const w = 5.7, d = 1.3, step = 2.25
+  const boxes = steps.map((s, i) => ({ ...s, a: 0, b: i * step + (i > 4 ? 0.4 : 0), w, d, h: s.mma ? 0.7 : 0.45, kind: s.mma ? 'opcode' : 'prefix' }))
+  const rail = { a: -3.9, b: -0.2, w: 1.1, d: boxes[8].b + d + 0.7, h: 0.3 }
+  const right = rail.a + rail.w
+  cam.room(rail.a, rail.b, 0, rail.w, rail.d + 1, 0.3)
+  cam.room(0, boxes[8].b, 0, w + 3.5, d, 0.7)
+  return {
+    cam, boxes, rail,
+    shadows: [cam.shadow(rail.a, rail.b, rail.w, rail.d, rail.h), ...boxes.map(x => cam.shadow(0, x.b, w, d, x.h))].join(''),
+    ways: [
+      ...boxes.filter(x => x.from).map(x => arrow(cam, [right + 0.4, x.b + d / 2], [-0.08, x.b + d / 2])),
+      ...boxes.filter(x => x.add).map(x => arrow(cam, [0, x.b + d / 2], [right + 0.32, x.b + d / 2])),
+      arrow(cam, [rail.a + rail.w / 2, rail.b + rail.d + 0.1], [rail.a + rail.w / 2, rail.b + rail.d + 1]),
+    ].join(''),
+    adds: boxes.filter(x => x.add).map(x => cam.on('top', right + 0.75, x.b + d / 2 - 0.3)),
+    kernels: boxes.map(x => cam.on('top', w + 0.65, x.b + d / 2 + 0.25)),
+    view: cam.view(4, 10, 4, 6),
+  }
+}
+const [wide, tall] = [row(), column()]
+const low = (size, u) => (size * 0.36) / u
 ---
-<svg class="big" viewBox="0 0 1056 226" role="img" aria-label={alt}>
-  <text x="0" y="16"><tspan class="b">x</tspan>, the residual stream</text>
-  <path class="ln" d="M0 38 H1050 M1042 32 L1051 38 L1042 44" />
-  {steps.map((s, i) => (
+<svg class="iso tight big" viewBox={wide.view} style={`--w:${wide.view.split(' ')[2]}`} role="img" aria-label={alt}>
+  <path class="cast" d={wide.shadows} />
+  <Solid cam={wide.cam} {...wide.rail} kind="imm" />
+  <text class="top" font-size="17" transform={wide.cam.on('top', 0, 0.475 + low(17, 47), 0.3)}><tspan font-weight="800">x</tspan>, the residual stream</text>
+  <path class="way" d={wide.ways} />
+  {wide.boxes.map(x => (
     <>
-      <rect class={s.mma ? 'gpu-wash' : 'band'} x={i * (W + G)} y={top} width={W} height={H} />
-      {s.name.map((n, j) => (
-        <text x={mid(i)} y={top + H / 2 + 5 + (j - (s.name.length - 1) / 2) * 20} text-anchor="middle">{n}</text>
+      <Solid cam={wide.cam} a={x.a} b={x.b} w={x.w} d={x.d} h={x.h} kind={x.kind} />
+      {x.name.map((n, j) => (
+        <text class="top" font-size="17" text-anchor="middle" transform={wide.cam.on('top', x.a + x.w / 2, x.b + x.d / 2 + low(17, 47) + (j - (x.name.length - 1) / 2) * 0.54, x.h)}>{n}</text>
       ))}
-      <text class="q m" x={mid(i)} y={top + H + 22} text-anchor="middle">{s.kernel}</text>
-      {s.from && <path class="ln" d={`M${mid(i)} 38 V${top - 3} M${mid(i) - 5} ${top - 10} L${mid(i)} ${top - 2} L${mid(i) + 5} ${top - 10}`} />}
-      {s.add ? (
-        <path class="ln" d={`M${mid(i)} ${top} V41 M${mid(i) - 5} 49 L${mid(i)} 41 L${mid(i) + 5} 49`} />
-      ) : (
-        <path class="ln" d={`M${i * (W + G) + W + 1} ${top + H / 2} h${G - 3} m-5 -4 l5 4 l-5 4`} />
-      )}
-      {s.add && <text x={mid(i) - 12} y="74" text-anchor="end">adds into x</text>}
     </>
-  ))}
-  <path class="hair" d={`M0 196 V202 H${mid(4) + W / 2} V196 M${mid(5) - W / 2} 196 V202 H${mid(8) + W / 2} V196`} />
-  <text class="q" x={mid(2)} y="222" text-anchor="middle">the attention half</text>
-  <text class="q" x={(mid(6) + mid(7)) / 2} y="222" text-anchor="middle">the MLP half</text>
+  )).reverse()}
+  <path class="way" d={wide.over} />
+  {wide.boxes.map((x, i) => <text class="on-ground addr" font-size="15" transform={wide.kernels[i]}>{x.kernel}</text>)}
+  {wide.adds.map(at => <text class="on-ground" font-size="15" text-anchor="end" transform={at}>adds into x</text>)}
+  {wide.halves.map(h => <><path class="wire" d={h.wire} /><text class="on-ground" font-size="16" text-anchor="middle" transform={h.at}>{h.text}</text></>)}
 </svg>
 
-<svg class="small" viewBox="0 0 350 490" role="img" aria-label={alt}>
-  <text class="b" x="0" y="12">x</text>
-  <path class="ln" d="M4 20 V482 M-2 475 L4 483 L10 475" />
-  {steps.map((s, i) => (
+<svg class="iso tight small" viewBox={tall.view} style={`--w:${tall.view.split(' ')[2]}`} role="img" aria-label={alt}>
+  <path class="cast" d={tall.shadows} />
+  <Solid cam={tall.cam} {...tall.rail} kind="imm" />
+  <text class="top" font-size="15" font-weight="800" text-anchor="middle" transform={tall.cam.on('top', tall.rail.a + 0.55, 0.65, 0.3)}>x</text>
+  <path class="way" d={tall.ways} />
+  {tall.boxes.map((x, i) => (
     <>
-      <rect class={s.mma ? 'gpu-wash' : 'band'} x="62" y={row(i)} width="164" height="34" />
-      <text x="144" y={row(i) + 22} text-anchor="middle">{s.name.join(' ')}</text>
-      <text class="q m" x="240" y={row(i) + 22}>{s.kernel}</text>
-      {s.from && <path class="ln" d={`M4 ${row(i) + 17} H59 m-8 -5 l8 5 l-8 5`} />}
-      {s.add ? (
-        <path class="ln" d={`M62 ${row(i) + 17} H7 m8 -5 l-8 5 l8 5`} />
-      ) : (
-        <path class="ln" d={`M144 ${row(i) + 35} v12 m-4 -5 l4 5 l4 -5`} />
-      )}
-      {s.add && <text x="16" y={row(i) + 9}>add</text>}
+      <Solid cam={tall.cam} a={x.a} b={x.b} w={x.w} d={x.d} h={x.h} kind={x.kind} text={x.name.join(' ')} size={14} />
+      <text class="on-ground addr" font-size="13" transform={tall.kernels[i]}>{x.kernel}</text>
     </>
   ))}
+  {tall.adds.map(at => <text class="on-ground" font-size="13" transform={at}>add</text>)}
 </svg>
+
+<style>
+  /* the row needs more room than a tablet has */
+  @media (max-width: 1000px) {
+    .big.big {
+      display: none;
+    }
+    .small.small {
+      display: block;
+    }
+  }
+</style>

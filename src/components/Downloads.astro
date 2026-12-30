@@ -1,0 +1,126 @@
+---
+// files as a table of cards. a card is as thick as the download, with a line for every 100 MB,
+// like the models on the chat page. a file is [name, size] or [name, size, address]. the ivory
+// one is what the commands on the page fetch
+const { cols, rows, picked } = Astro.props
+const mb = size => parseFloat(size) * (size.endsWith('GB') ? 1000 : 1)
+---
+<div class="downloads">
+  <table>
+    <thead>
+      <tr><td></td>{cols.map(c => <th scope="col">{c}</th>)}</tr>
+    </thead>
+    <tbody>
+      {rows.map(([model, ...files]) => (
+        <tr>
+          <th scope="row">{model}</th>
+          {files.map(([name, size, href]) => (
+            <td>
+              <div class:list={['card', { ivory: name === picked }]}>
+                <div class="face">
+                  {href ? <><a href={href}>{name}</a><span class="vh">, </span></> : <code>{name}</code>}
+                  <span class="size">{size}</span>
+                </div>
+                <div class="front" style={`--d:${Math.round(mb(size) / 10)}px`}></div>
+              </div>
+            </td>
+          ))}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
+
+<style>
+  .downloads {
+    margin-block: 1.8rem 2.8rem;
+  }
+  /* the last column has its gap too, outside, so all of them are as wide */
+  table {
+    --gap: 1.2rem;
+    width: calc(100% + var(--gap));
+    table-layout: fixed;
+    border-collapse: separate;
+    border-spacing: 0 1.7rem;
+    margin-block: -1.7rem 0;
+  }
+  :is(th, td):nth-child(n) {
+    vertical-align: bottom;
+    padding: 0 var(--gap) 0 0;
+    box-shadow: none;
+  }
+  thead td {
+    width: 5rem;
+  }
+  tbody th {
+    font: 800 1.1875rem/1.2 var(--mono);
+    font-stretch: 100%;
+    letter-spacing: -0.05em;
+  }
+  .card .face {
+    position: relative;
+    padding: 0.7rem 1rem 0.8rem;
+  }
+  .face code {
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+  .face a {
+    font: 600 0.9375rem/1.4 var(--mono);
+    font-stretch: 76%;
+    letter-spacing: -0.02em;
+  }
+  /* the whole card is the link */
+  .face a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  /* inside the card, where its blue fits what the card is made of */
+  .face a:focus-visible {
+    outline: none;
+  }
+  .face a:focus-visible::after {
+    outline: 3px solid var(--cpu);
+    outline-offset: -6px;
+  }
+  .face:has(a):hover {
+    background: var(--key);
+  }
+  .size {
+    display: block;
+    color: var(--muted);
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+  @media (max-width: 720px) {
+    table {
+      --gap: 0.5rem;
+      border-spacing: 0 1.4rem;
+      margin-block: -1.4rem 0;
+    }
+    thead td {
+      width: 3.3rem;
+    }
+    tbody th {
+      font-size: 1rem;
+    }
+    .card .face {
+      padding: 0.5rem 0.55rem 0.6rem;
+    }
+    .face code,
+    .face a {
+      font-size: 0.8125rem;
+      font-stretch: 75%;
+    }
+  }
+  @media (max-width: 380px) {
+    .card .face {
+      padding-inline: 0.45rem;
+    }
+    .face code,
+    .face a {
+      font-size: 0.75rem;
+    }
+  }
+</style>

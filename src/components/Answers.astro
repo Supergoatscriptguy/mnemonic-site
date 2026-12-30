@@ -1,0 +1,54 @@
+---
+// one question to the models and what each of them said to it: the heading is the message, so it's
+// a slab, and the replies stand side by side with my remarks under them
+const html = (await Astro.slots.render('default')).replace('<h3 ', '<h3 class="slab ivory" ')
+---
+<div class="answers" set:html={html} />
+
+<style is:global>
+  .answers {
+    margin-top: 2.6rem;
+  }
+  .doc > .answers {
+    max-width: none;
+  }
+  .answers > h3 {
+    --d: 7px;
+    width: fit-content;
+    max-width: var(--measure);
+    margin: 0 0 1.9rem;
+    padding: 0.7rem 1.2rem;
+    font: 600 1.1875rem/1.4 var(--text);
+    letter-spacing: 0;
+  }
+  .answers > .said > b {
+    font: 800 1.1875rem/1.3 var(--mono);
+    font-stretch: 112%;
+    letter-spacing: -0.045em;
+  }
+  .answers .listing {
+    margin-block: 0.4rem 1.7rem;
+  }
+  @media (min-width: 1000px) {
+    .answers {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: auto auto 1fr auto;
+      column-gap: 5rem;
+      margin-block: 3rem 4.5rem;
+    }
+    .answers > h3 {
+      grid-column: 1 / -1;
+    }
+    /* a name, the words, a remark: both in the same three rows */
+    .answers > .said {
+      grid-row: 2 / 5;
+      grid-template: subgrid / minmax(0, 1fr);
+      margin: 0;
+    }
+    .answers > .said > .note {
+      width: auto;
+      margin: 1.2rem 0 0;
+    }
+  }
+</style>

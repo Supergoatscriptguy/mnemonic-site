@@ -1,0 +1,22 @@
+---
+// a hole in the ground of a drawing, for what isn't there yet: an address the linker fills in,
+// padding, an empty slot. ribs are the cells on its floor. (a, b) is the corner at the back left.
+// `id` has to be the only one on the page
+const { cam, a = 0, b = 0, w = 1, d = 1, deep = 0.42, ribs = Math.round(w), id } = Astro.props
+const mouth = cam.top(a, b, 0, w, d)
+const walls = {
+  back: cam.front(a, b, -deep, w, deep),
+  side: cam.end(a + w, b, -deep, d, deep),
+  dark: cam.poly([a, b, -deep], [a + 0.35, b, -deep], [a + 0.35, b + d, -deep], [a, b + d, -deep]),
+  ribs: Array.from({ length: Math.max(0, ribs - 1) }, (_, i) => a + ((i + 1) * w) / ribs).map(k => cam.line([k, b, -deep], [k, b + d, -deep])).join(''),
+}
+---
+<clipPath id={id}><path d={mouth} /></clipPath>
+<g clip-path={`url(#${id})`}>
+  <path class="floor" d={mouth} />
+  <path class="dark" d={walls.dark} />
+  <path class="back" d={walls.back} />
+  <path class="side" d={walls.side} />
+  <path class="ribs" d={walls.ribs} />
+</g>
+<path class="lip" d={mouth} />

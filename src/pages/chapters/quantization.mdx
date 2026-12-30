@@ -122,7 +122,7 @@ chat template, `<|end|>` as the stop token and the sampling defaults. After the 
 <Run cmd=".\mkollama.bat checkpoint.ckpt 755m 2048" />
 
 The models are published as supergoatscriptguy/mnemonic, where `latest` is the 755M in q8_0 (803 MB). There are tags for
-its q4_0 and f16 versions, and for the 300M and the 126M. [The models page](/models) lists them all, with two settings
-that help against replies that loop. On the CPU with 10 threads, Ollama ran the 126M at about 390 tokens a second in q8_0 and
+its q4_0 and f16 versions, and for the 300M and the 126M. [The models page](/models) lists them all.
+On the CPU with 10 threads, Ollama ran the 126M at about 390 tokens a second in q8_0 and
 570 in q4_0. `bin\chat` did 277 and 309 at the time, and [the CPU engine](/chapters/cpu-engine#the-thread-pool) is about
 what I did with that gap.

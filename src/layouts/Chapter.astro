@@ -35,8 +35,8 @@ const tree = c.folder.includes('.') ? 'blob' : 'tree'
       )}
       <slot />
       <nav class="pager" aria-label="Chapters">
-        <span class="prev">{prev && <>Before this<br /><a href={`/chapters/${prev.slug}`}>{prev.title}</a></>}</span>
-        <span class="next">{next && <>After this<br /><a href={`/chapters/${next.slug}`}>{next.title}</a></>}</span>
+        {prev && <a class="slab prev" href={`/chapters/${prev.slug}`}>Before this <b>{prev.title}</b></a>}
+        {next && <a class="slab next" href={`/chapters/${next.slug}`}>After this <b>{next.title}</b></a>}
         <a class="all" href="/chapters">All chapters</a>
       </nav>
     </div>
@@ -49,54 +49,74 @@ const tree = c.folder.includes('.') ? 'blob' : 'tree'
     margin-bottom: 2.6rem;
   }
   .contents {
-    font-size: 0.9375rem;
+    font-size: 1rem;
     line-height: 1.4;
-    margin-bottom: 2.4rem;
+    margin-bottom: 2.6rem;
   }
   .contents ul {
     list-style: none;
     margin: 0;
-    padding: 0.5rem 0;
-    border-block: 1px solid var(--rule);
+    padding: 0;
+    box-shadow: 0 -2px 0 var(--groove), 0 -1px 0 var(--groove-lit);
   }
   .contents li {
-    margin-block: 0.4rem;
+    margin: 0;
+    box-shadow: 0 1px 0 var(--groove), 0 2px 0 var(--groove-lit);
   }
   .contents a {
+    display: block;
+    padding-block: 0.6rem 0.65rem;
     text-decoration-color: transparent;
   }
   .contents a:hover {
-    text-decoration-color: var(--green);
+    text-decoration-color: var(--link);
   }
   .pager {
+    clear: both;
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 1.6rem 2rem;
-    margin-top: 5rem;
-    padding-top: 1.4rem;
-    border-top: 2px solid var(--ink);
+    gap: 0.9rem 1.6rem;
+    max-width: none;
+    margin-top: 6rem;
+  }
+  .pager .slab {
+    padding: 1.1rem 1.4rem 1.2rem;
     color: var(--muted);
     font-size: 1rem;
-    clear: both;
+    line-height: 1.4;
   }
-  .pager a {
+  .pager b {
+    display: block;
+    margin-top: 0.3rem;
     color: var(--ink);
-    font-weight: 700;
-    font-size: 1.125rem;
+    font: 800 1.25rem/1.25 var(--mono);
+    font-stretch: 112%;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
   }
   .pager .next {
-    text-align: right;
+    grid-column: 2;
   }
   .pager .all {
-    font-weight: 400;
-    font-size: 1rem;
+    grid-column: 1 / -1;
     justify-self: start;
+    padding-block: 0.6rem;
+    font-size: 1rem;
   }
   @media (min-width: 1180px) {
     .contents {
       float: right;
       width: var(--side);
-      margin-bottom: 1.5rem;
+      margin-bottom: 2rem;
+    }
+  }
+  @media (max-width: 720px) {
+    .pager {
+      grid-template-columns: 1fr;
+      margin-top: 4rem;
+    }
+    .pager .next {
+      grid-column: 1;
     }
   }
 </style>

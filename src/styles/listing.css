@@ -1,0 +1,308 @@
+/* code: a slab with the caption on its front edge. nasm's bytes stand in front of the line that
+   made them. src/lib/code.js writes the html */
+
+.listing {
+  --row: 1.625rem;
+  --reg: var(--modrm-ink);
+  overflow-x: auto;
+  margin-block: 1.6rem 2.4rem;
+  padding-block: 1.1rem 1.2rem;
+  border-radius: 3px;
+  background: var(--slab);
+  box-shadow: inset 0 -1px 0 var(--slab-lit), 0 8px 0 var(--slab-front), 0.6rem 1.2rem 0.6rem var(--shade);
+  font: 450 0.9375rem/var(--row) var(--mono);
+  font-stretch: 78%;
+  tab-size: 4;
+}
+
+.listing > code {
+  display: grid;
+  width: max-content;
+  min-width: 100%;
+  font: inherit;
+}
+
+.listing .line {
+  position: relative;
+  min-height: var(--row);
+  padding-inline: 1.4rem;
+}
+
+.listing .src {
+  display: block;
+}
+
+/* its line in the file, or its address if the bytes are there too. neither gets copied */
+.listing.numbered .line {
+  display: grid;
+  grid-template-columns: 3.4rem max-content;
+}
+
+.listing.coded .line {
+  grid-template-columns: 3.4rem calc(var(--n) * 25px + 1.5rem) max-content;
+}
+
+.listing.numbered .line::before {
+  content: attr(data-n);
+  color: var(--muted);
+}
+
+.listing .bytes {
+  align-self: center;
+  justify-self: start;
+  gap: 1px;
+  user-select: none;
+}
+
+.listing .bytes i {
+  width: 24px;
+  margin-bottom: 3px;
+  font-size: 0.6875rem;
+  line-height: 1rem;
+  box-shadow: 0 3px 0 var(--f), inset 0 -1px 0 rgb(255 255 255 / 0.35);
+}
+
+.listing .bytes .hole {
+  margin-block: 1px 2px;
+  box-shadow: inset 0 3px 0 var(--hole-dark);
+}
+
+.listing .line:hover .bytes i:not(.hole) {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 0 var(--f), inset 0 -1px 0 rgb(255 255 255 / 0.35);
+}
+
+/* a macro, with how much it turned into */
+.listing .many {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+/* the lines the text is about have the instruction pointer beside them */
+.listing .mark {
+  background: var(--mark);
+}
+
+.listing .mark::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: calc(50% - 8px);
+  width: 15px;
+  height: 16px;
+  background: linear-gradient(var(--modrm) 72%, var(--modrm-front) 72%);
+  clip-path: polygon(0 0, 55% 0, 100% 36%, 100% 64%, 55% 100%, 0 100%);
+}
+
+/* an opcode does something, a register says where, a constant is a value. on the gpu's side
+   the registers are copper, and what does something is just bold */
+.listing[data-language='ptx'] {
+  --reg: var(--op-ink);
+}
+
+.listing .op {
+  color: var(--op-ink);
+  font-weight: 600;
+}
+
+.listing[data-language='ptx'] .op {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.listing .label {
+  font-weight: 700;
+}
+
+.listing .reg {
+  color: var(--reg);
+}
+
+.listing .num {
+  color: var(--imm-ink);
+  font-weight: 600;
+}
+
+.listing :is(.mod, .dir) {
+  color: var(--prefix-ink);
+}
+
+.listing .dir {
+  font-weight: 600;
+}
+
+.listing .comment {
+  color: var(--muted);
+}
+
+.listing .mark :is(.comment, .mod, .dir),
+.listing.numbered .mark::before,
+.listing .mark .many {
+  color: var(--ink);
+}
+
+/* with a caption. the front is the caption, so the slab needs no other thickness */
+.excerpt {
+  margin-block: 2rem 4rem;
+  border-radius: 3px;
+  background: var(--slab);
+  box-shadow: 1.2rem 2rem 1.2rem var(--shade);
+}
+
+.excerpt .listing {
+  margin: 0;
+  background: none;
+  border-radius: 0;
+  box-shadow: inset 0 -1px 0 var(--slab-lit);
+}
+
+.excerpt figcaption {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.2rem 2rem;
+  max-width: none;
+  margin: 0;
+  padding: 0.65rem 1.4rem 0.75rem;
+  border-radius: 0 0 3px 3px;
+  background: var(--slab-front);
+  color: var(--slab-front-ink);
+  line-height: 1.4;
+}
+
+.excerpt figcaption > span:first-child {
+  max-width: 60rem;
+}
+
+.excerpt .lang {
+  flex: none;
+}
+
+/* a line that's too long goes on under itself, one tab in */
+@media (min-width: 900px) {
+  .listing {
+    --src: minmax(0, 1fr);
+  }
+
+  .listing > code {
+    width: 100%;
+  }
+
+  .listing .line {
+    white-space: pre-wrap;
+  }
+
+  .listing.numbered .line {
+    grid-template-columns: 3.4rem minmax(0, 1fr);
+  }
+
+  .listing.coded .line {
+    grid-template-columns: 3.4rem calc(var(--n) * 25px + 1.5rem) minmax(0, 1fr);
+  }
+
+  .listing .src {
+    padding-left: 4ch;
+    text-indent: -4ch;
+  }
+}
+
+/* no room for the numbers, but how long an instruction is still shows */
+@media (max-width: 1179px) {
+  .listing.coded .line {
+    grid-template-columns: calc(var(--n) * 7px + 0.9rem) var(--src, max-content);
+  }
+
+  .listing.coded .line::before {
+    content: none;
+  }
+
+  .listing .bytes i {
+    width: 6px;
+    height: 13px;
+    font-size: 0;
+  }
+
+  .listing .many {
+    font-size: 0;
+    line-height: 0;
+  }
+
+  .listing .many::before {
+    content: '';
+    display: block;
+    width: calc(var(--n) * 7px);
+    height: 9px;
+    background: repeating-linear-gradient(90deg, var(--muted) 0 1px, transparent 1px 3px);
+  }
+
+  .wrap .listing > code {
+    width: 100%;
+  }
+
+  .wrap .listing.numbered:not(.coded) .line {
+    grid-template-columns: 3.4rem minmax(0, 1fr);
+    white-space: pre-wrap;
+  }
+
+  .wrap .listing .src {
+    padding-left: 4ch;
+    text-indent: -4ch;
+  }
+}
+
+/* on a phone a listing runs to both edges of the screen */
+@media (max-width: 720px) {
+  .listing {
+    --row: 1.45rem;
+    font-size: 0.8125rem;
+  }
+
+  .listing,
+  .excerpt {
+    margin-inline: calc(-1 * var(--edge));
+    border-radius: 0;
+  }
+
+  .excerpt .listing {
+    margin: 0;
+  }
+
+  .listing .line,
+  .excerpt figcaption {
+    padding-inline: var(--edge);
+    border-radius: 0;
+  }
+
+  .listing.numbered:not(.coded) .line {
+    display: block;
+  }
+
+  /* narrower ticks, so that more of the code is in sight before it has to be pushed */
+  .listing.coded .line {
+    grid-template-columns: calc(var(--n) * 6px + 0.6rem) max-content;
+  }
+
+  .listing .bytes i {
+    width: 5px;
+  }
+
+  .listing .many::before {
+    width: calc(var(--n) * 6px);
+  }
+
+  .listing.numbered:not(.coded) .line::before {
+    content: none;
+  }
+
+  .wrap .listing .src {
+    overflow-wrap: anywhere;
+  }
+
+  .listing .mark::after {
+    width: 11px;
+  }
+
+  .excerpt figcaption {
+    flex-wrap: wrap;
+  }
+}

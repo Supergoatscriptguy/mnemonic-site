@@ -1,9 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <style>
-    .p { fill: #17211c } .m { stroke: #fcfdfb } .d { fill: #7fcf9f }
-    @media (prefers-color-scheme: dark) { .p { fill: #dde6df } .m { stroke: #121815 } .d { fill: #1d6a42 } }
-  </style>
-  <rect class="p" width="32" height="32" rx="3" />
-  <path class="m" d="M6 25V8.5L13 18.5 20 8.5V25" fill="none" stroke-width="3.6" stroke-linejoin="bevel" />
-  <path class="d" d="M24 12h4v4h-4zM24 21h4v4h-4z" />
+  <path fill="#9b9283" d="M0 4h32v26a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2z" />
+  <path fill="#f4eddd" d="M2 0h28a2 2 0 0 1 2 2v24H0V2a2 2 0 0 1 2-2z" />
+  <path fill="none" stroke="#14110f" stroke-width="4.6" stroke-linejoin="bevel" d="M7 22V6l9 10 9-10v16" />
 </svg>

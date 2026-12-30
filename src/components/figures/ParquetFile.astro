@@ -1,53 +1,63 @@
 ---
-// a parquet file from its first byte to its last, one row group opened up, and one column
-// chunk of that. the sizes aren't to scale
+// a parquet file from its first byte to its last. one of its row groups is opened up in front of
+// it, and in front of that one column chunk of the group. the sizes aren't to scale
+import Solid from '../Solid.astro'
+import { camera, lying } from '../../lib/iso.js'
+import { arrow, beam } from '../../lib/ground.js'
+
 const alt =
-  'A Parquet file as a strip: the bytes PAR1, the row groups, the footer, the footer’s length and PAR1 again. A row group holds column chunks, and a chunk holds pages.'
-const draw = w => {
-  const big = w > 400
-  const mag = big ? 52 : 44
-  const len = big ? 66 : 54
-  const foot = big ? 118 : 60
-  const rest = w - 2 * mag - len - foot
-  const n = big ? 6 : 4
-  const g = rest / n
-  return { w, big, mag, len, foot, rest, n, g, fx: mag + rest, lx: mag + rest + foot, ex: w - mag }
+  'A Parquet file as a row of blocks: the bytes PAR1, the row groups, the footer, the footer’s length and PAR1 again, with an arrow from the length back to where the footer begins. One row group is opened up in front of it and holds column chunks, and one of those holds pages.'
+
+const draw = small => {
+  const cam = camera({ u: small ? 27 : 46, ...lying(small) })
+  const byte = 0.5, gap = small ? 0.05 : 0.04
+  const [mag, group, foot, len, n] = small ? [1.75, 0.95, 2.45, 2.45, 4] : [4 * byte, 1.12, 2.15, 4 * byte, 6]
+  const file = []
+  const add = (w, block) => { file.push({ a: file.length ? file.at(-1).a + file.at(-1).w : 0, w, ...block }) }
+  const par1 = () => small ? add(mag, { kind: 'prefix', text: 'PAR1', h: 0.4 }) : [...'PAR1'].forEach(c => add(byte, { kind: 'prefix', text: c, h: 0.4 }))
+  par1()
+  for (let i = 0; i < n; i++) add(group, { kind: i === 1 ? 'modrm' : 'imm', h: i === 1 ? 0.8 : 0.6 })
+  add(foot, { kind: 'disp', text: 'footer', h: 0.6 })
+  add(len, { kind: 'disp', text: 'length', h: 0.4, bytes: 4 })
+  par1()
+
+  // the two rows in front
+  const d = small ? 1.05 : 1
+  const w = small ? 2.6 : 3.05
+  const row = (b, a, kinds, text) => kinds.map((kind, i) => ({ a: a + i * w, b, w, kind, text, h: kind === 'modrm' ? 0.7 : 0.5 }))
+  const chunks = row(small ? 3.2 : 3.3, 0.2, ['imm', 'modrm', 'imm'], small ? 'column' : 'column chunk')
+  const pages = row(small ? 6.4 : 6.6, 0.2, ['imm', 'imm', 'imm'], 'page')
+  const rows = [file.map(x => ({ b: 0, ...x })), chunks, pages]
+
+  const picked = file.find(x => x.kind === 'modrm')
+  const beams = [[picked, chunks], [chunks[1], pages]].map(([x, to]) => beam(cam, [x.a, x.w - gap], (x.b ?? 0) + d, [to[0].a, 3 * w - gap], to[0].b))
+  const shadows = rows.flat().map(x => cam.shadow(x.a, x.b, x.w - gap, d, x.h))
+  for (const x of rows.flat()) cam.room(x.a, x.b, 0, x.w, d, x.h)
+
+  // the length says where the footer begins
+  const [f, l] = [file.find(x => x.text === 'footer'), file.find(x => x.text === 'length')]
+  const up = small ? 1.6 : 1.4
+  const back = arrow(cam, [l.a + l.w / 2, 0, l.h], [l.a + l.w / 2, 0, up], [f.a + 0.2, 0, up], [f.a + 0.2, 0, f.h + 0.04])
+  const name = cam.at(picked.a + group / 2, d / 2, picked.h).map(Math.round)
+  const ends = [chunks, pages].map(r => cam.at(r[2].a + w, r[2].b + d, 0.2).map(Math.round))
+  if (small) cam.at(12, 0, 0)
+  return { small, cam, gap, d, rows, beams, shadows, back, name, ends, view: cam.view(4, small ? 10 : 4, small ? 4 : 6, 12) }
 }
 ---
-{[656, 350].map(draw).map(({ w, big, mag, len, foot, rest, n, g, fx, lx, ex }) => (
-  <svg class={big ? 'big' : 'small'} viewBox={`0 0 ${w} 262`} role="img" aria-label={alt}>
-    <path class="ln" d={`M${lx + len / 2} 44 V20 H${fx + 2} V38`} />
-    <path class="ln" d={`M${fx - 3} 32 L${fx + 2} 39 L${fx + 7} 32`} />
-    <text x={mag + 1.5 * g} y="36" text-anchor="middle">row group</text>
-
-    <rect class="band" x="0" y="46" width={mag - 2} height="36" />
-    <text class="m" x={mag / 2 - 1} y="69" text-anchor="middle">PAR1</text>
-    {Array.from({ length: n }, (_, i) => (
-      <rect class={i === 1 ? 'cpu-wash' : 'band'} x={mag + i * g} y="46" width={g - 2} height="36" />
-    ))}
-    <rect class="ln" x={fx + 1} y="47" width={foot - 4} height="34" />
-    <text x={fx + foot / 2 - 1} y="69" text-anchor="middle">footer</text>
-    <rect class="ln" x={lx} y="47" width={len - 3} height="34" />
-    <text x={lx + len / 2 - 1} y="69" text-anchor="middle">length</text>
-    <rect class="band" x={ex} y="46" width={mag} height="36" />
-    <text class="m" x={ex + mag / 2} y="69" text-anchor="middle">PAR1</text>
-
-    <path class="hair" d={`M${mag + g} 82 L0 128 M${mag + 2 * g - 2} 82 L${w * 0.75} 128`} />
-    {[0, 1, 2].map(i => (
-      <>
-        <rect class={i === 1 ? 'cpu-wash' : 'band'} x={(i * w) / 4} y="128" width={w / 4 - 2} height="36" />
-        <text x={(i * w) / 4 + w / 8 - 1} y="151" text-anchor="middle">{big ? 'column chunk' : 'column'}</text>
-      </>
-    ))}
-    <text class="q" x={w * 0.75 + 8} y="151">one group</text>
-
-    <path class="hair" d={`M${w / 4} 164 L0 210 M${w / 2 - 2} 164 L${w * 0.75} 210`} />
-    {[0, 1, 2].map(i => (
-      <>
-        <rect class="cpu-wash" x={(i * w) / 4} y="210" width={w / 4 - 2} height="36" />
-        <text x={(i * w) / 4 + w / 8 - 1} y="233" text-anchor="middle">page</text>
-      </>
-    ))}
-    <text class="q" x={w * 0.75 + 8} y="233">one column</text>
+{[false, true].map(draw).map(({ small, cam, gap, d, rows, beams, shadows, back, name, ends, view }) => (
+  <svg class:list={['iso', 'tight', small ? 'small' : 'big']} viewBox={view} style={`--w:${view.split(' ')[2]}`} role="img" aria-label={alt}>
+    <path class="beam" d={beams.join('')} />
+    <path class="cast" d={shadows.join('')} />
+    {rows.map(r => r.map(x => (
+      <Solid cam={cam} a={x.a} b={x.b} w={x.w - gap} d={d} h={x.h} kind={x.kind} text={x.text} size={small ? 13 : x.text?.length === 1 ? 17 : 15.5}>
+        {x.bytes && <path class="lines" d={[1, 2, 3].map(i => cam.line([x.a + (i * x.w) / 4, x.b + d, x.h], [x.a + (i * x.w) / 4, x.b + d, 0])).join('')} />}
+      </Solid>
+    )).reverse())}
+    <path class="way" d={back} />
+    <g class="flat">
+      <path class="wire" d={`M${name[0]} ${name[1]}V${name[1] - (small ? 30 : 58)}`} />
+      <text x={name[0]} y={name[1] - (small ? 38 : 68)} text-anchor="middle">row group</text>
+      {ends.map(([x, y], i) => <text class="q" x={x + (small ? 11 : 22)} y={y + (small ? 5 : 8)}>{['one group', 'one column'][i]}</text>)}
+    </g>
   </svg>
 ))}

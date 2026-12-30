@@ -1,0 +1,6 @@
+---
+// a few bytes as small solid blocks in a line of html, the same as in a listing. the listings
+// make their own (lib/code.js)
+const { bytes } = Astro.props
+---
+<span class="bytes" aria-hidden="true">{bytes.map(b => <i class={b.hole ? 'hole' : b.kind}>{b.hex}</i>)}</span>

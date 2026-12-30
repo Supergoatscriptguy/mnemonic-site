@@ -1,0 +1,20 @@
+---
+// one block of a drawing, with the light on it. cam is a camera from lib/iso.js, (a, b, z) its
+// corner at the back left, w along the row, d towards the reader, h up. kind is what it's made
+// of: opcode, modrm, disp, imm or prefix. text goes on its top or its front.
+// svg has no depth, what's drawn later is in front: draw from the back to the front (b), from
+// right to left (a) and from the bottom up (z)
+const { cam, a = 0, b = 0, z = 0, w = 1, d = 1, h = 1, kind = 'imm', text, on = 'top', size = 15, middle = true } = Astro.props
+const x = middle ? a + w / 2 : a + 0.35
+// a letter's middle is about a third of its size above the line it stands on
+const low = (size * 0.36) / cam.u
+const at = on === 'top' ? cam.on('top', x, b + d / 2 + low, z + h) : cam.on('front', x, b + d, z + h / 2 - low)
+---
+<g class={kind}>
+  <path class="f" d={cam.front(a, b + d, z, w, h)} />
+  <path class="e" d={cam.end(a, b, z, d, h)} />
+  <path class="t" d={cam.top(a, b, z + h, w, d)} />
+  <slot />
+  <path class="edge" d={cam.edge(a, b, z + h, w, d)} />
+  {text && <text class={on} font-size={size} text-anchor={middle ? 'middle' : null} transform={at}>{text}</text>}
+</g>

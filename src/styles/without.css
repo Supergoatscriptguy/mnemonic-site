@@ -1,0 +1,180 @@
+/* when something is missing: the screen (on paper), the colors (windows' contrast themes take away
+   every background and shadow) or the script */
+
+@media (scripting: none) {
+  .copy {
+    display: none;
+  }
+}
+
+@media print {
+  /* a dark page would come out as ivory text on white, browsers don't print backgrounds. twice
+     :root, so it wins over both themes */
+  :root:root {
+    color-scheme: light;
+    font-size: 72%;
+    --ground: #fff;
+    --groove: #b4b8bf;
+    --groove-lit: transparent;
+    --ink: #000;
+    --muted: #3b3f47;
+    --title: #000;
+    --title-front: transparent;
+    --shade: transparent;
+    --slab: #fff;
+    --slab-lit: #b4b8bf;
+    --slab-front: #e2e4e8;
+    --slab-front-ink: #000;
+    --mark: #e9ebee;
+    --key: #fff;
+    --key-front: #b4b8bf;
+    --sunk: #fff;
+    --sunk-shade: #b4b8bf;
+    --op-ink: #9c2f08;
+    --modrm-ink: #1c3f9f;
+    --imm-ink: #000;
+    --prefix-ink: #3b3f47;
+    --imm: #f4eddd;
+    --imm-end: #ddd4c1;
+    --imm-front: #a09a8b;
+    --hole: #4b525e;
+    --hole-dark: #363c47;
+    --hole-back: #3d434e;
+    --hole-side: #a9b0bc;
+    --cast: 0.18;
+    --cast-ink: #1a2030;
+    --cpu: #2c4ca3;
+    --gpu: #a83a14;
+    --cpu-wash: #a9bdf0;
+    --gpu-wash: #efb49c;
+    --rule: #a5abb6;
+    --link: #8d95a3;
+  }
+
+  /* the home page's blocks would be printed on their way down */
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  main button {
+    display: none;
+  }
+
+  /* shadows come out as frames, and in pieces where a page ends */
+  .top,
+  .slab,
+  .listing,
+  .excerpt,
+  .card > .face,
+  .excerpt figcaption {
+    border: 1px solid var(--groove);
+    box-shadow: none;
+  }
+
+  .top,
+  .excerpt,
+  .excerpt .listing {
+    border-width: 0 0 1px;
+  }
+
+  tr,
+  th,
+  td,
+  li {
+    box-shadow: none !important;
+  }
+
+  li,
+  th,
+  td,
+  :is(.stack, .lineup) tr {
+    border-bottom: 1px solid var(--groove);
+  }
+
+  :is(.stack, .lineup, .downloads) :is(th, td),
+  .doc > :is(ul, ol) li,
+  .doc > section > :is(ul, ol) li,
+  .path li,
+  .three li {
+    border: 0;
+  }
+
+  .doc {
+    padding-top: 1.5rem;
+  }
+
+  .listing {
+    overflow: visible;
+  }
+
+  .listing .line {
+    white-space: pre-wrap;
+  }
+
+  /* here the color is what it says */
+  .block,
+  .bytes i,
+  .on,
+  .card,
+  .card > .front,
+  .front span,
+  .listing .mark,
+  .excerpt figcaption {
+    print-color-adjust: exact;
+  }
+
+  h2,
+  h3,
+  .said > b {
+    break-after: avoid;
+  }
+
+  tr,
+  svg,
+  .slab,
+  .card,
+  .note,
+  .listing .line,
+  .excerpt figcaption {
+    break-inside: avoid;
+  }
+
+  .bottom .muted {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .slab,
+  .key,
+  .field,
+  .listing,
+  .block,
+  .bytes i,
+  .card > * {
+    border: 1px solid;
+  }
+
+  th,
+  td {
+    border-bottom: 1px solid;
+  }
+
+  .downloads :is(th, td) {
+    border: 0;
+  }
+
+  .key:is([aria-current], [aria-pressed='true'], .on) {
+    border: 4px solid Highlight;
+  }
+
+  /* text on a block would turn white, and the block stay ivory */
+  svg {
+    forced-color-adjust: none;
+  }
+
+  .wall {
+    display: none;
+  }
+}

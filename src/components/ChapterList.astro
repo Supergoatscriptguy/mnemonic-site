@@ -1,21 +1,29 @@
 ---
-// all chapters in their groups. with `time`, also the minutes to read and the folder. the
-// groups are h3, or h2 on a page where nothing stands above them
+// all chapters in their groups. with `time` they're cards, as thick as they take to read: a line
+// for every minute, and how many there are stands on the front. each one says its folder too. the groups are h3, or h2 on a page
+// where nothing stands above them
 import { groups } from '../data/chapters.js'
 import { minutes } from '../lib/minutes.js'
 const { time = false, heading: H = 'h3' } = Astro.props
 ---
-<div class:list={['wide', 'list', { time }]}>
+<div class:list={['wide', time ? 'cards' : 'list']}>
   {groups.map(g => (
     <section>
       <H class="group">{g.name}</H>
       <ul>
-        {g.chapters.map(c => (
+        {g.chapters.map(c => time ? (
+          <li class="card" style={`--min:${minutes(c.slug)}`}>
+            <div class="face">
+              <a href={`/chapters/${c.slug}`}>{c.title}</a>
+              <span class="what">{c.summary}</span>
+              <span class="what muted"><code>{c.folder}</code></span>
+            </div>
+            <div class="front"><span>{minutes(c.slug)} min</span></div>
+          </li>
+        ) : (
           <li>
             <a href={`/chapters/${c.slug}`}>{c.title}</a>
             <span class="what">{c.summary}</span>
-            {time && <span class="what muted"><code>{c.folder}</code></span>}
-            {time && <span class="what muted">{minutes(c.slug)} min</span>}
           </li>
         ))}
       </ul>
@@ -25,18 +33,20 @@ const { time = false, heading: H = 'h3' } = Astro.props
 
 <style>
   .list {
-    margin-block: 1.5rem;
+    margin-block: 1.8rem;
   }
-  .time {
-    margin-top: 2.6rem;
+  section {
+    display: grid;
+    grid-template-columns: 15rem minmax(0, 1fr);
   }
   section + section {
-    margin-top: 1.5rem;
+    margin-top: 1.6rem;
   }
   .group {
-    margin: 0 0 0.4rem;
+    margin: 0;
+    padding-top: 0.75rem;
     font-size: 1.125rem;
-    letter-spacing: 0;
+    line-height: 1.5rem;
   }
   ul {
     list-style: none;
@@ -44,43 +54,149 @@ const { time = false, heading: H = 'h3' } = Astro.props
     padding: 0;
   }
   li {
-    display: grid;
-    grid-template-columns: 17rem 1fr;
-    column-gap: 2rem;
     margin: 0;
-    padding: 0.42rem 0;
-    margin-left: var(--stop);
-    border-top: 1px solid var(--rule);
-  }
-  .time li {
-    grid-template-columns: 14.5rem 1fr 6rem 3.5rem;
-    column-gap: 1.5rem;
+    line-height: 1.5;
   }
   .what {
     font-size: 1rem;
-    line-height: 1.6rem;
-    padding-top: 0.1rem;
+    line-height: 1.6875rem;
   }
+  .list li {
+    display: grid;
+    grid-template-columns: 17rem minmax(0, 1fr);
+    column-gap: 2rem;
+    padding-block: 0.65rem 0.75rem;
+    box-shadow: 0 1px 0 var(--groove), 0 2px 0 var(--groove-lit);
+  }
+  .list li > a {
+    font-weight: 700;
+    justify-self: start;
+  }
+  /* the whole row is the link, a finger needs more than the name */
+  .list li {
+    position: relative;
+  }
+  .list li > a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .cards {
+    margin-top: 3rem;
+  }
+  .cards section {
+    grid-template-columns: 12rem minmax(0, 1fr);
+    column-gap: 2rem;
+  }
+  .cards section + section {
+    margin-top: 3.4rem;
+  }
+  .cards .group {
+    padding-top: 1rem;
+  }
+  .cards ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0 1.6rem;
+  }
+  /* the titles are in one line, so a thicker one comes further towards the reader */
+  .card {
+    --d: calc(var(--min) * var(--line));
+    position: relative;
+    grid-row: span 2;
+    display: grid;
+    grid-template-rows: subgrid;
+    align-items: start;
+    transition: transform 90ms;
+  }
+  .card .face {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: 0.6rem;
+    height: 100%;
+    padding: 1.1rem 1.2rem 0.9rem;
+    transition: background-color 90ms;
+  }
+  /* the number takes the place of the last lines */
+  .card .front {
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    overflow: hidden;
+  }
+  .front span {
+    padding: 0 1.2rem 0 0.8rem;
+    background: var(--slab-front);
+    color: var(--slab-front-ink);
+    font-weight: 600;
+    font-size: 1rem;
+    line-height: calc(3 * var(--line) - 1px);
+  }
+  .card a {
+    font: 800 1.125rem/1.3 var(--mono);
+    font-stretch: 106%;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+  }
+  /* all of the card is the link, and it goes down like a key */
+  .card a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .card a:focus-visible {
+    outline: none;
+  }
+  .card a:focus-visible::after {
+    outline: 3px solid var(--cpu);
+    outline-offset: 3px;
+  }
+  .card:hover .face {
+    background: var(--key);
+  }
+  .card:active {
+    transform: translateY(12px);
+  }
+  .card:active .front {
+    height: calc(var(--d) - 12px);
+    margin-bottom: 12px;
+    transition: none;
+  }
+
   @media (max-width: 1179px) {
-    li {
-      grid-template-columns: 14rem 1fr;
+    section,
+    .cards section {
+      grid-template-columns: minmax(0, 1fr);
     }
-    .time li {
-      grid-template-columns: 11.5rem 1fr 5.5rem 3.2rem;
-      column-gap: 1rem;
+    .list li {
+      grid-template-columns: 15rem minmax(0, 1fr);
+    }
+    .cards .group {
+      padding: 0 0 1rem;
+    }
+  }
+  @media (max-width: 900px) {
+    .cards ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .cards .card {
+      margin-bottom: 2.2rem;
+    }
+    .cards section + section {
+      margin-top: 1.6rem;
     }
   }
   @media (max-width: 720px) {
-    li {
-      grid-template-columns: 1fr;
-      padding: 0.55rem 0;
+    .list li {
+      grid-template-columns: minmax(0, 1fr);
     }
-    .time li {
-      grid-template-columns: auto 1fr;
+    .cards ul {
+      display: block;
     }
-    .time li > :is(a, a + .what) {
-      grid-column: 1 / -1;
-      justify-self: start;
+    .cards .card {
+      --line: 6px;
+      margin-bottom: 1.7rem;
     }
   }
 </style>

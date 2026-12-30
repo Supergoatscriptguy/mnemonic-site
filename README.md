@@ -33,7 +33,8 @@ Both scripts read a checkout of it next to this one.
   drive it (`chat-session.js` and `chat-worker.js`, into `src/chat/`) and the tokenizer. `tokenizer.bin` has to stay at
   that address, the main repo's README links to it.
 - `npm run sync-excerpts` cuts the code excerpts out of the public main branch and writes them, with the commit, to
-  `src/data/excerpts.json`. The list of what to cut is in the script.
+  `src/data/excerpts.json`. The list of what to cut is in the script. The machine code beside the NASM excerpts comes from
+  NASM's own listing of those files, so the script needs NASM where the main repo's build looks for it.
 
 The models are downloaded from [Hugging Face](https://huggingface.co/SuperGoatScriptGuy/Mnemonic) when someone
 presses the button, not before.

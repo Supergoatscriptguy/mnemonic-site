@@ -1,10 +1,51 @@
 ---
-// what a model said, set like the chat page: who it was at the left edge, the words at the stop.
+// what a model said, or what I said to it, which is a slab: I put it there. the reply is text.
 // my remark goes in <Fragment slot="note">, to the right of it or under it on a narrow screen
 const { who } = Astro.props
+const you = who === 'You'
 ---
-<div class="said">
+<div class:list={['said', { you }]}>
   <b>{who}</b>
-  <div><slot /></div>
+  <div class:list={['words', { 'slab ivory': you }]}><slot /></div>
   {Astro.slots.has('note') && <aside class="note"><slot name="note" /></aside>}
 </div>
+
+<style is:global>
+  .said {
+    display: grid;
+    grid-template-columns: minmax(0, var(--measure));
+    margin-bottom: 1.8rem;
+  }
+  .doc > .said,
+  .doc > section > .said {
+    max-width: none;
+  }
+  .said > b {
+    margin-bottom: 0.4rem;
+  }
+  .said .words > :last-child {
+    margin-bottom: 0;
+  }
+  .said.you .words {
+    --d: 7px;
+    justify-self: start;
+    padding: 0.7rem 1.2rem;
+  }
+  .said > .note {
+    float: none;
+    margin: 0.9rem 0 0;
+  }
+  @media (min-width: 1180px) {
+    .said {
+      grid-template-columns: minmax(0, var(--measure)) var(--side);
+      justify-content: space-between;
+    }
+    .said > b {
+      grid-column: 1 / -1;
+    }
+    .said > .note {
+      margin: 0.2rem 0 0;
+      align-self: start;
+    }
+  }
+</style>

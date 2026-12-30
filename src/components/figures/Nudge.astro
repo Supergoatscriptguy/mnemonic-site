@@ -1,0 +1,38 @@
+---
+// one step of the optimizer: every weight moves a little, up or down. the numbers are made up
+import Solid from '../Solid.astro'
+import { camera, lying } from '../../lib/iso.js'
+import { arrow } from '../../lib/ground.js'
+
+const alt = 'Twenty-one blocks with different heights, the weights. Over each one a small arrow says if it goes up or down.'
+const cam = camera({ u: 33, ...lying(false) })
+const [cols, rows, w, step, lane] = [7, 3, 0.92, 1.22, 1.75]
+// [height, how far it moves]
+const row = [
+  [0.7, 0.4, 1.1, 0.55, 0.3, 0.9, 0.6], [0.35, 0.95, 0.5, 0.25, 0.8, 0.45, 1.05], [0.6, 0.3, 0.75, 1, 0.4, 0.65, 0.3],
+]
+const move = [[0.5, -0.4, 0.3, 0.6, -0.5, -0.35, 0.45], [-0.3, 0.5, -0.6, 0.4, 0.35, 0.55, -0.45], [0.45, 0.35, -0.5, 0.5, -0.3, 0.6, 0.4]]
+const blocks = row.map((r, b) => r.map((h, a) => ({ a: a * step, b: b * lane, h, up: move[b][a] })))
+const way = ({ a, b, h, up }) => {
+  const at = z => [a + w / 2, b + w / 2, h + z]
+  return up > 0 ? arrow(cam, at(0.05), at(0.05 + up)) : arrow(cam, at(0.05 - up), at(0.05))
+}
+const shadow = blocks.flat().map(x => cam.shadow(x.a, x.b, w, w, x.h)).join('')
+for (const x of blocks.flat()) cam.room(x.a, x.b, 0, w, w, x.h + Math.abs(x.up))
+const view = cam.view(4, 4, 20, 10)
+---
+<svg class="iso" viewBox={view} style={`--w:${view.split(' ')[2]}`} role="img" aria-label={alt}>
+  <path class="cast" d={shadow} />
+  {blocks.map(r => [...r].reverse().map(x => (
+    <>
+      <Solid cam={cam} a={x.a} b={x.b} w={w} d={w} h={x.h} />
+      <path class="way" d={way(x)} />
+    </>
+  )))}
+</svg>
+<style>
+  .iso .way {
+    stroke: var(--gpu);
+    stroke-width: 2.5;
+  }
+</style>

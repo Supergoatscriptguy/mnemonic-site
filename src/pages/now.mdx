@@ -3,16 +3,21 @@ layout: ../layouts/Page.astro
 title: What I’m working on
 lead: This is where things stand in December 2026.
 ---
+import YearsRead from '../components/YearsRead.astro'
 import { kit } from '../components/mdx.js'
 export const components = kit
 
 The three models are [released](/models), and what I'm working on now is how they talk. The chat is the weak spot: the
 answers get worse after the first message or two.
 
+<YearsRead>
+
 I've tuned the 755M for chat a second time, on conversations joined into longer ones, so that more of what it learns
 from comes after the first question. In a blind test it did better than the released model. In Ollama it also reads
 years and long numbers right, in 11 of 12 questions against 2 of 12 for the released one. What goes wrong
 there is in [Quantization and Ollama](/chapters/quantization#gguf-and-ollama). The new one isn't released.
+
+</YearsRead>
 
 I'm also building a tool that has the model answer the same question a few times, and then has a second model pick the
 best of those replies, or none of them. That way the model can learn from its own good answers.

@@ -72,19 +72,22 @@ export default function TokenViewer() {
 
   return (
     <div className="tokens">
-      <label htmlFor="token-text">Type something, and see how the tokenizer cuts it up.</label>
-      <textarea
-        id="token-text"
-        rows={2}
-        maxLength={LIMIT}
-        spellCheck={false}
-        value={text}
-        readOnly={state === 'off' || state === 'static'}
-        onFocus={start}
-        onChange={e => type(e.target.value)}
-      />
+      <div className="slab">
+        <label htmlFor="token-text">Type something, and see how the tokenizer cuts it up.</label>
+        <textarea
+          id="token-text"
+          className="field"
+          rows={2}
+          maxLength={LIMIT}
+          spellCheck={false}
+          value={text}
+          readOnly={state === 'off' || state === 'static'}
+          onFocus={start}
+          onChange={e => type(e.target.value)}
+        />
+      </div>
       <ol aria-label="Tokens">
-        {tokens.map(([s, id], i) => <li key={i}><code>{seen(s)}</code><span>{id}</span></li>)}
+        {tokens.map(([s, id], i) => <li key={i} className={i % 2 ? 'disp' : 'imm'}><code>{seen(s)}</code><span>{id}</span></li>)}
       </ol>
       <p className="muted" role="status">{status}</p>
     </div>

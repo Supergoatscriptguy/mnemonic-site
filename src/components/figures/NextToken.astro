@@ -1,0 +1,43 @@
+---
+// how a reply is written: the tokens so far, and the next one on its way down. it's how the 755M
+// answers "Hi! Who are you?" (data/samples.json), and the numbers are the tokens' own
+import Hole from '../Hole.astro'
+import Solid from '../Solid.astro'
+import { camera, lying } from '../../lib/iso.js'
+import { arrow } from '../../lib/ground.js'
+
+const tokens = [['Hi', 32241], ['!', 33], ['·I', 339], ['’m', 7564], ['·M', 361], ['nem', 30177], ['onic', 4734]]
+const alt = 'A row of six blocks with the text and the number of a token on each: Hi, exclamation mark, I, ’m, M, nem. The seventh, onic, hangs over the hole at the end of the row and is on its way down.'
+const cam = camera({ u: 48, ...lying(false) })
+const h = 0.55, up = 1.55
+let a = 0
+const row = tokens.map(([text, id]) => {
+  const x = { a, w: Math.max(0.24 * text.length + 0.36, 0.16 * `${id}`.length + 0.3), text, id }
+  a += x.w + 0.05
+  return x
+})
+const last = row.pop()
+const shadow = [...row.map(x => cam.shadow(x.a, 0, x.w, 1, h)), cam.poly(...[[0, 0], [last.w, 0], [last.w, 1], [0, 1]].map(([x, b]) => [last.a + x + 0.9 * up, b + 0.5 * up]))].join('')
+cam.room(0, 0, 0, last.a + last.w, 1, 0)
+cam.room(last.a, 0, up, last.w, 1, h)
+const view = cam.view(4, 4, 10, 10)
+---
+<svg class="iso tight" viewBox={view} style={`--w:${view.split(' ')[2]}`} role="img" aria-label={alt}>
+  <Hole cam={cam} a={last.a} w={last.w} ribs={0} id="next-token" />
+  <path class="cast" d={shadow} />
+  {row.map((x, i) => (
+    <>
+      <Solid cam={cam} a={x.a} w={x.w} h={h} kind={i % 2 ? 'disp' : 'imm'} text={x.text} size={20} />
+      <text class="number" font-size="12" text-anchor="middle" transform={cam.on('front', x.a + x.w / 2, 1, 0.17)}>{x.id}</text>
+    </>
+  )).reverse()}
+  <path class="way" d={arrow(cam, [last.a + last.w / 2, 1, up - 0.12], [last.a + last.w / 2, 1, 0.45])} />
+  <Solid cam={cam} a={last.a} z={up} w={last.w} h={h} kind="opcode" text={last.text} size={20} />
+  <text class="number" font-size="12" text-anchor="middle" transform={cam.on('front', last.a + last.w / 2, 1, up + 0.17)}>{last.id}</text>
+</svg>
+<style>
+  .number {
+    font-weight: 500;
+    font-stretch: 78%;
+  }
+</style>

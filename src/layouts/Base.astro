@@ -3,6 +3,9 @@
 // title and description come from data/titles.js unless they're passed in.
 // `app` is for the chat: the page fills the window and there's no footer
 import '../styles/global.css'
+import mono from '@fontsource-variable/martian-mono/files/martian-mono-latin-wdth-normal.woff2?url'
+import text from '@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2?url'
+import Wall from '../components/Wall.astro'
 import { links, menu } from '../data/site.js'
 import { titles } from '../data/titles.js'
 
@@ -21,9 +24,10 @@ const at = p => new URL(p, Astro.site).href
     <meta name="description" content={description} />
     <meta name="author" content="Supergoatscriptguy" />
     {path !== '/404' && <link rel="canonical" href={at(path)} />}
+    {[text, mono].map(f => <link rel="preload" href={f} as="font" type="font/woff2" crossorigin />)}
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <meta name="theme-color" content="#e8f1e9" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#1b2520" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#e4e7eb" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#3d4553" media="(prefers-color-scheme: dark)" />
     <meta property="og:type" content={path.startsWith('/chapters/') ? 'article' : 'website'} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -52,17 +56,15 @@ const at = p => new URL(p, Astro.site).href
     <a class="skip" href="#main">Skip to the text</a>
     <header class="top">
       <div class="sheet">
-        <a class="name" href="/" aria-current={path === '/' ? 'page' : undefined}>Mnemonic<span>:</span></a>
+        <a class="name" href="/" aria-current={path === '/' ? 'page' : undefined}>Mnemonic</a>
         <nav aria-label="Main">
-          {menu.map(([href, name]) => <a href={href} aria-current={here(href)}>{name}</a>)}
+          {menu.map(([href, name]) => <a class:list={['key', { act: href === '/chat' }]} href={href} aria-current={here(href)}>{name}</a>)}
+          <a class="key" href={links.github}>GitHub</a>
         </nav>
-        <div class="more">
-          <a href={links.github}>GitHub</a>
-          <button class="theme" type="button" id="theme">
-            <span class="to-dark">Dark<span class="word"> theme</span></span>
-            <span class="to-light">Light<span class="word"> theme</span></span>
-          </button>
-        </div>
+        <button class="key theme" type="button" id="theme">
+          <span class="to-dark">Dark<span class="vh"> theme</span></span>
+          <span class="to-light">Light<span class="vh"> theme</span></span>
+        </button>
       </div>
     </header>
     <main id="main">
@@ -74,8 +76,10 @@ const at = p => new URL(p, Astro.site).href
           <p>
             Made by Supergoatscriptguy. The source is on <a href={links.github}>GitHub</a>, the models are on
             <a href={links.huggingface}>Hugging Face</a> and <a href={links.ollama}>Ollama</a>.
+            <span class="muted">Below, the start of engine.wasm, the engine of the chat page. Each block is a byte and as tall as its value.</span>
           </p>
         </div>
+        <Wall />
       </footer>
     )}
     <script is:inline>

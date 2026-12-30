@@ -2,13 +2,42 @@
  "commit": "59c88d8de4b83ce808fa384b7638639f760708af",
  "excerpts": [
   {
+   "id": "hello-text",
+   "chapter": "home",
+   "file": "test/hello.asm",
+   "from": 10,
+   "to": 10,
+   "lang": "nasm",
+   "code": "msg     db \"Mnemonic online. x86-64, no CRT, just kernel32.\", 13, 10",
+   "bytes": [
+    "0000 i4D i6E i65 i6D i6F i6E i69 i63 i20 i6F i6E i6C i69 i6E i65 i2E i20 i78 i38 i36 i2D i36 i34 i2C i20 i6E i6F i20 i43 i52 i54 i2C i20 i6A i75 i73 i74 i20 i6B i65 i72 i6E i65 i6C i33 i32 i2E i0D i0A"
+   ]
+  },
+  {
    "id": "hello",
    "chapter": "toolchain",
    "file": "test/hello.asm",
    "from": 18,
    "to": 32,
    "lang": "nasm",
-   "code": "start:\n    sub rsp, 40                 ; 32 shadow + 8 to fix alignment (we enter at rsp = 8 mod 16)\n\n    mov ecx, -11                ; STD_OUTPUT_HANDLE\n    call GetStdHandle\n\n    mov rcx, rax\n    lea rdx, [msg]\n    mov r8d, msglen\n    lea r9, [written]\n    mov qword [rsp+32], 0       ; 5th arg goes above the shadow space\n    call WriteFile\n\n    xor ecx, ecx\n    call ExitProcess"
+   "code": "start:\n    sub rsp, 40                 ; 32 shadow + 8 to fix alignment (we enter at rsp = 8 mod 16)\n\n    mov ecx, -11                ; STD_OUTPUT_HANDLE\n    call GetStdHandle\n\n    mov rcx, rax\n    lea rdx, [msg]\n    mov r8d, msglen\n    lea r9, [written]\n    mov qword [rsp+32], 0       ; 5th arg goes above the shadow space\n    call WriteFile\n\n    xor ecx, ecx\n    call ExitProcess",
+   "bytes": [
+    "",
+    "0000 p48 o83 mEC i28",
+    "",
+    "0004 oB9 iF5 iFF iFF iFF",
+    "0009 oE8 D00 D00 D00 D00",
+    "",
+    "000E p48 o89 mC1",
+    "0011 p48 o8D m15 D00 D00 D00 D00",
+    "0018 p41 oB8 i31 i00 i00 i00",
+    "001E p4C o8D m0D D00 D00 D00 D00",
+    "0025 p48 oC7 m44 m24 d20 i00 i00 i00 i00",
+    "002E oE8 D00 D00 D00 D00",
+    "",
+    "0033 o31 mC9",
+    "0035 oE8 D00 D00 D00 D00"
+   ]
   },
   {
    "id": "build-uses",
@@ -26,7 +55,23 @@
    "from": 56,
    "to": 69,
    "lang": "nasm",
-   "code": "    mov r11, 0xcccccccccccccccd ; ceil(2^67 / 10): x/10 = (x * this) >> 67\n.digit:\n    mov rcx, rax\n    mul r11\n    shr rdx, 3\n    lea rax, [rdx+rdx*4]\n    add rax, rax\n    sub rcx, rax                ; x - (x/10)*10\n    add cl, '0'\n    dec r10\n    mov [r10], cl\n    mov rax, rdx\n    test rax, rax\n    jnz .digit"
+   "code": "    mov r11, 0xcccccccccccccccd ; ceil(2^67 / 10): x/10 = (x * this) >> 67\n.digit:\n    mov rcx, rax\n    mul r11\n    shr rdx, 3\n    lea rax, [rdx+rdx*4]\n    add rax, rax\n    sub rcx, rax                ; x - (x/10)*10\n    add cl, '0'\n    dec r10\n    mov [r10], cl\n    mov rax, rdx\n    test rax, rax\n    jnz .digit",
+   "bytes": [
+    "002E p49 oBB iCD iCC iCC iCC iCC iCC iCC iCC",
+    "",
+    "0038 p48 o89 mC1",
+    "003B p49 oF7 mE3",
+    "003E p48 oC1 mEA i03",
+    "0042 p48 o8D m04 m92",
+    "0046 p48 o01 mC0",
+    "0049 p48 o29 mC1",
+    "004C o80 mC1 i30",
+    "004F p49 oFF mCA",
+    "0052 p41 o88 m0A",
+    "0055 p48 o89 mD0",
+    "0058 p48 o85 mC0",
+    "005B o75 dDB"
+   ]
   },
   {
    "id": "progress-cells",
@@ -35,7 +80,25 @@
    "from": 127,
    "to": 142,
    "lang": "nasm",
-   "code": ".full:\n    test ecx, ecx\n    jz .part\n    mov dword [rdi], 0x8896e2   ; U+2588 full block, utf-8 e2 96 88\n    add rdi, 3\n    dec ecx\n    jmp .full\n.part:\n    test eax, eax\n    jz .rest\n    mov word [rdi], 0x96e2\n    mov cl, 0x90\n    sub cl, al                  ; U+258F..U+2589 are the 1/8..7/8 blocks\n    mov [rdi+2], cl\n    add rdi, 3\n    dec edx"
+   "code": ".full:\n    test ecx, ecx\n    jz .part\n    mov dword [rdi], 0x8896e2   ; U+2588 full block, utf-8 e2 96 88\n    add rdi, 3\n    dec ecx\n    jmp .full\n.part:\n    test eax, eax\n    jz .rest\n    mov word [rdi], 0x96e2\n    mov cl, 0x90\n    sub cl, al                  ; U+258F..U+2589 are the 1/8..7/8 blocks\n    mov [rdi+2], cl\n    add rdi, 3\n    dec edx",
+   "bytes": [
+    "",
+    "0149 o85 mC9",
+    "014B o74 d0E",
+    "014D oC7 m07 iE2 i96 i88 i00",
+    "0153 p48 o83 mC7 i03",
+    "0157 oFF mC9",
+    "0159 oEB dEE",
+    "",
+    "015B o85 mC0",
+    "015D o74 d12",
+    "015F p66 oC7 m07 iE2 i96",
+    "0164 oB1 i90",
+    "0166 o28 mC1",
+    "0168 o88 m4F d02",
+    "016B p48 o83 mC7 i03",
+    "016F oFF mCA"
+   ]
   },
   {
    "id": "ctrlc",
@@ -44,7 +107,25 @@
    "from": 27,
    "to": 42,
    "lang": "nasm",
-   "code": "; windows calls this on a fresh thread. ecx = event type\nglobal ctrlc_handler\nctrlc_handler:\n    sub rsp, 40\n    cmp ecx, 1\n    ja .closing                 ; 2 = window closed, 5/6 = logoff/shutdown\n    lock bts dword [stop_flag], 0\n    jc .force                   ; it was already set\n    mov eax, 1                  ; handled, don't kill us\n    add rsp, 40\n    ret\n.force:\n    call con_restore\n    say 13, 10, \"forced exit\", 13, 10\n    mov ecx, 130\n    call ExitProcess"
+   "code": "; windows calls this on a fresh thread. ecx = event type\nglobal ctrlc_handler\nctrlc_handler:\n    sub rsp, 40\n    cmp ecx, 1\n    ja .closing                 ; 2 = window closed, 5/6 = logoff/shutdown\n    lock bts dword [stop_flag], 0\n    jc .force                   ; it was already set\n    mov eax, 1                  ; handled, don't kill us\n    add rsp, 40\n    ret\n.force:\n    call con_restore\n    say 13, 10, \"forced exit\", 13, 10\n    mov ecx, 130\n    call ExitProcess",
+   "bytes": [
+    "",
+    "",
+    "",
+    "0023 p48 o83 mEC i28",
+    "0027 o83 mF9 i01",
+    "002A o77 d35",
+    "002C pF0 o0F oBA m2D D00 D00 D00 D00 i00",
+    "0035 o72 d0A",
+    "0037 oB8 i01 i00 i00 i00",
+    "003C p48 o83 mC4 i28",
+    "0040 oC3",
+    "",
+    "0041 oE8 D00 D00 D00 D00",
+    "0046 =17",
+    "0057 oB9 i82 i00 i00 i00",
+    "005C oE8 D00 D00 D00 D00"
+   ]
   },
   {
    "id": "pq-open",
@@ -53,7 +134,21 @@
    "from": 569,
    "to": 580,
    "lang": "nasm",
-   "code": "cmp rdx, 12\njb .bad\ncmp dword [rax], 'PAR1'\njne .bad\ncmp dword [rax+rdx-4], 'PAR1'\njne .bad\n; ... footer, then its length (4 bytes), then PAR1\nmov ecx, [rax+rdx-8]\nlea rsi, [rax+rdx-8]\nsub rsi, rcx\ncall p_filemeta\ncall leaves"
+   "code": "cmp rdx, 12\njb .bad\ncmp dword [rax], 'PAR1'\njne .bad\ncmp dword [rax+rdx-4], 'PAR1'\njne .bad\n; ... footer, then its length (4 bytes), then PAR1\nmov ecx, [rax+rdx-8]\nlea rsi, [rax+rdx-8]\nsub rsi, rcx\ncall p_filemeta\ncall leaves",
+   "bytes": [
+    "05FB p48 o83 mFA i0C",
+    "05FF o72 d2F",
+    "0601 o81 m38 i50 i41 i52 i31",
+    "0607 o75 d27",
+    "0609 o81 m7C m10 dFC i50 i41 i52 i31",
+    "0611 o75 d1D",
+    "",
+    "0613 o8B m4C m10 dF8",
+    "0617 p48 o8D m74 m10 dF8",
+    "061C p48 o29 mCE",
+    "061F oE8 d2B dFD dFF dFF",
+    "0624 oE8 dFA dFD dFF dFF"
+   ]
   },
   {
    "id": "getbits",
@@ -62,7 +157,22 @@
    "from": 91,
    "to": 103,
    "lang": "nasm",
-   "code": "; rax = next ecx bits of a backward bitstream. r8 = its first byte, r9 = bit position\n; (counts down). bits below the start read as zero. uses rdx\n%macro getbits 0\n    sub r9, rcx\n    js %%neg\n    mov rdx, r9\n    shr rdx, 3\n    mov rax, [r8+rdx]\n    mov edx, r9d\n    and edx, 7\n    shrx rax, rax, rdx\n    bzhi rax, rax, rcx\n    jmp %%done"
+   "code": "; rax = next ecx bits of a backward bitstream. r8 = its first byte, r9 = bit position\n; (counts down). bits below the start read as zero. uses rdx\n%macro getbits 0\n    sub r9, rcx\n    js %%neg\n    mov rdx, r9\n    shr rdx, 3\n    mov rax, [r8+rdx]\n    mov edx, r9d\n    and edx, 7\n    shrx rax, rax, rdx\n    bzhi rax, rax, rcx\n    jmp %%done",
+   "bytes": [
+    "",
+    "",
+    "",
+    "- p49 o29 mC9",
+    "- o78 d1D",
+    "- p4C o89 mCA",
+    "- p48 oC1 mEA i03",
+    "- p49 o8B m04 m10",
+    "- p44 o89 mCA",
+    "- o83 mE2 i07",
+    "- pC4 pE2 pEB oF7 mC0",
+    "- pC4 pE2 pF0 oF5 mC0",
+    "- oEB d13"
+   ]
   },
   {
    "id": "pq-clear",
@@ -71,7 +181,15 @@
    "from": 553,
    "to": 558,
    "lang": "nasm",
-   "code": "mov rdi, rcx\nmov rbx, rdx\nmov [pq_cur], rdi\nxor eax, eax                ; start clean, the struct may have held another file\nmov ecx, PQ_SIZEOF / 8\nrep stosq"
+   "code": "mov rdi, rcx\nmov rbx, rdx\nmov [pq_cur], rdi\nxor eax, eax                ; start clean, the struct may have held another file\nmov ecx, PQ_SIZEOF / 8\nrep stosq",
+   "bytes": [
+    "05BB p48 o89 mCF",
+    "05BE p48 o89 mD3",
+    "05C1 p48 o89 m3D D00 D00 D00 D00",
+    "05C8 o31 mC0",
+    "05CA oB9 i0F i00 i00 i00",
+    "05CF pF3 p48 oAB"
+   ]
   },
   {
    "id": "split-tests",
@@ -89,7 +207,25 @@
    "from": 950,
    "to": 965,
    "lang": "nasm",
-   "code": ".scan:\n    cmp rsi, rdi\n    jae .done\n    vmovdqu ymm0, [r13+rsi*2]\n    vpcmpeqw ymm0, ymm0, ymm1\n    vmovdqu ymm3, [r13+rsi*2+2]\n    vpcmpeqw ymm3, ymm3, ymm2\n    vpand ymm0, ymm0, ymm3\n    vpmovmskb eax, ymm0\n    test eax, eax\n    jnz .hit\n    add rsi, 16\n    jmp .scan\n.hit:\n    tzcnt eax, eax\n    shr eax, 1                  ; 2 mask bits per u16"
+   "code": ".scan:\n    cmp rsi, rdi\n    jae .done\n    vmovdqu ymm0, [r13+rsi*2]\n    vpcmpeqw ymm0, ymm0, ymm1\n    vmovdqu ymm3, [r13+rsi*2+2]\n    vpcmpeqw ymm3, ymm3, ymm2\n    vpand ymm0, ymm0, ymm3\n    vpmovmskb eax, ymm0\n    test eax, eax\n    jnz .hit\n    add rsi, 16\n    jmp .scan\n.hit:\n    tzcnt eax, eax\n    shr eax, 1                  ; 2 mask bits per u16",
+   "bytes": [
+    "",
+    "0A18 p48 o39 mFE",
+    "0A1B o73 d49",
+    "0A1D pC4 pC1 p7E o6F m44 m75 d00",
+    "0A24 pC5 pFD o75 mC1",
+    "0A28 pC4 pC1 p7E o6F m5C m75 d02",
+    "0A2F pC5 pE5 o75 mDA",
+    "0A33 pC5 pFD oDB mC3",
+    "0A37 pC5 pFD oD7 mC0",
+    "0A3B o85 mC0",
+    "0A3D o75 d06",
+    "0A3F p48 o83 mC6 i10",
+    "0A43 oEB dD3",
+    "",
+    "0A45 pF3 o0F oBC mC0",
+    "0A49 oD1 mE8"
+   ]
   },
   {
    "id": "memeq",
@@ -98,7 +234,17 @@
    "from": 424,
    "to": 431,
    "lang": "nasm",
-   "code": ".short:\n    mov rax, [r10+rdx-8]\n    xor rax, [r11+rdx-8]\n    neg rdx\n    lea rdx, [rdx*8+64]\n    shrx rax, rax, rdx          ; the chunk is the top len bytes of that load\n    test rax, rax\n    ret"
+   "code": ".short:\n    mov rax, [r10+rdx-8]\n    xor rax, [r11+rdx-8]\n    neg rdx\n    lea rdx, [rdx*8+64]\n    shrx rax, rax, rdx          ; the chunk is the top len bytes of that load\n    test rax, rax\n    ret",
+   "bytes": [
+    "",
+    "03EF p49 o8B m44 m12 dF8",
+    "03F4 p49 o33 m44 m13 dF8",
+    "03F9 p48 oF7 mDA",
+    "03FC p48 o8D m14 mD5 d40 d00 d00 d00",
+    "0404 pC4 pE2 pEB oF7 mC0",
+    "0409 p48 o85 mC0",
+    "040C oC3"
+   ]
   },
   {
    "id": "cuda-funcs",
@@ -143,7 +289,20 @@
    "from": 2135,
    "to": 2145,
    "lang": "nasm",
-   "code": "mov rcx, [rsi+LP_X]\nmov rdx, [rsi+LP_N1]\nmov r8, [rsi+LP_XN1]\nmov r9, [rsi+LP_RS1]\ncall rmsnorm\nMM [rsi+LP_XN1], [rsi+LP_WQKV], [rsi+LP_QKV], 0, [cur_m], [mdl+MD_QKV], [mdl+MD_D], [mmbfx]\nmov rcx, [rsi+LP_QKV]\nxor edx, edx\ncall rope\ncall attn_fwd\nMM [rsi+LP_Y], [rsi+LP_WO], [rsi+LP_X2], [rsi+LP_X], [cur_m], [mdl+MD_D], [mdl+MD_QD], MM_X8"
+   "code": "mov rcx, [rsi+LP_X]\nmov rdx, [rsi+LP_N1]\nmov r8, [rsi+LP_XN1]\nmov r9, [rsi+LP_RS1]\ncall rmsnorm\nMM [rsi+LP_XN1], [rsi+LP_WQKV], [rsi+LP_QKV], 0, [cur_m], [mdl+MD_QKV], [mdl+MD_D], [mmbfx]\nmov rcx, [rsi+LP_QKV]\nxor edx, edx\ncall rope\ncall attn_fwd\nMM [rsi+LP_Y], [rsi+LP_WO], [rsi+LP_X2], [rsi+LP_X], [cur_m], [mdl+MD_D], [mdl+MD_QD], MM_X8",
+   "bytes": [
+    "25BE p48 o8B m4E d60",
+    "25C2 p48 o8B m56 d40",
+    "25C6 p4C o8B m46 d68",
+    "25CA p4C o8B m4E d70",
+    "25CE oE8 d88 dF4 dFF dFF",
+    "25D3 =105",
+    "263C p48 o8B m4E d78",
+    "2640 o31 mD2",
+    "2642 oE8 dEF dF6 dFF dFF",
+    "2647 oE8 dBE dF8 dFF dFF",
+    "264C =109"
+   ]
   },
   {
    "id": "flash-pv",
@@ -161,7 +320,20 @@
    "from": 1128,
    "to": 1138,
    "lang": "nasm",
-   "code": "mov ecx, ebx\nmov rdx, r12\ncall launch\nlea rax, [r12+1]\nmov [step], rax\n; the step before is finished or close to it\nmov rcx, [nrep]\ncmp rcx, r12\njae .check\ncall report\ninc qword [nrep]"
+   "code": "mov ecx, ebx\nmov rdx, r12\ncall launch\nlea rax, [r12+1]\nmov [step], rax\n; the step before is finished or close to it\nmov rcx, [nrep]\ncmp rcx, r12\njae .check\ncall report\ninc qword [nrep]",
+   "bytes": [
+    "1311 o89 mD9",
+    "1313 p4C o89 mE2",
+    "1316 oE8 d5D d04 d00 d00",
+    "131B p49 o8D m44 m24 d01",
+    "1320 p48 o89 m05 D9C D92 D00 D00",
+    "",
+    "1327 p48 o8B m0D DA4 D92 D00 D00",
+    "132E p4C o39 mE1",
+    "1331 o73 d0C",
+    "1333 oE8 dEC d06 d00 d00",
+    "1338 p48 oFF m05 DA4 D92 D00 D00"
+   ]
   },
   {
    "id": "two-streams",
@@ -170,7 +342,18 @@
    "from": 2326,
    "to": 2334,
    "lang": "nasm",
-   "code": "; mlp: x' = x2 + swiglu(norm(x2) W13^T) W2^T\ncall fork\nMM [d_drest], [rsi+LP_W2], [d_dg], 0, [cur_m], [mdl+MD_F], [mdl+MD_D], [mmbftbx]\ncall on2\nMM [d_drest], [rsi+LP_G], [rsi+LP_G2], [rsi+LP_G2], [mdl+MD_D], [mdl+MD_F], [cur_m], MM_TA|MM_TB|MM_X8\nlea rcx, [ev_drest]\ncall back\nlea rcx, [ev_dh]\ncall waitfor"
+   "code": "; mlp: x' = x2 + swiglu(norm(x2) W13^T) W2^T\ncall fork\nMM [d_drest], [rsi+LP_W2], [d_dg], 0, [cur_m], [mdl+MD_F], [mdl+MD_D], [mmbftbx]\ncall on2\nMM [d_drest], [rsi+LP_G], [rsi+LP_G2], [rsi+LP_G2], [mdl+MD_D], [mdl+MD_F], [cur_m], MM_TA|MM_TB|MM_X8\nlea rcx, [ev_drest]\ncall back\nlea rcx, [ev_dh]\ncall waitfor",
+   "bytes": [
+    "",
+    "2DCB oE8 d02 dED dFF dFF",
+    "2DD0 =112",
+    "2E40 oE8 dE9 dEC dFF dFF",
+    "2E45 =109",
+    "2EB2 p48 o8D m0D D74 D02 D00 D00",
+    "2EB9 oE8 d88 dEC dFF dFF",
+    "2EBE p48 o8D m0D D7C D02 D00 D00",
+    "2EC5 oE8 dBB dEC dFF dFF"
+   ]
   },
   {
    "id": "adam16",
@@ -188,7 +371,20 @@
    "from": 103,
    "to": 113,
    "lang": "nasm",
-   "code": "mov rcx, rbx\ncall file_flush\ntest eax, eax\njz .bad\nmov rcx, rbx\ncall file_close\nmov rcx, r13\nmov rdx, r12\ncall file_replace\ntest eax, eax\njz .bad"
+   "code": "mov rcx, rbx\ncall file_flush\ntest eax, eax\njz .bad\nmov rcx, rbx\ncall file_close\nmov rcx, r13\nmov rdx, r12\ncall file_replace\ntest eax, eax\njz .bad",
+   "bytes": [
+    "00AA p48 o89 mD9",
+    "00AD oE8 D00 D00 D00 D00",
+    "00B2 o85 mC0",
+    "00B4 o0F o84 d7E d01 d00 d00",
+    "00BA p48 o89 mD9",
+    "00BD oE8 D00 D00 D00 D00",
+    "00C2 p4C o89 mE9",
+    "00C5 p4C o89 mE2",
+    "00C8 oE8 D00 D00 D00 D00",
+    "00CD o85 mC0",
+    "00CF o0F o84 d63 d01 d00 d00"
+   ]
   },
   {
    "id": "nan-max",
@@ -197,7 +393,20 @@
    "from": 596,
    "to": 606,
    "lang": "nasm",
-   "code": ".c:\n    vmovss xmm0, [rsi+rcx*4]\n    vmovss xmm1, [rdi+rcx*4]\n    vsubss xmm0, xmm0, xmm1\n    vandps xmm0, xmm0, xmm5\n    vandps xmm1, xmm1, xmm5\n    vpmaxud xmm2, xmm2, xmm0    ; as integers: a nan's bits are above inf's, so it sticks\n    vpmaxud xmm3, xmm3, xmm1\n    inc ecx\n    cmp ecx, ebx\n    jb .c"
+   "code": ".c:\n    vmovss xmm0, [rsi+rcx*4]\n    vmovss xmm1, [rdi+rcx*4]\n    vsubss xmm0, xmm0, xmm1\n    vandps xmm0, xmm0, xmm5\n    vandps xmm1, xmm1, xmm5\n    vpmaxud xmm2, xmm2, xmm0    ; as integers: a nan's bits are above inf's, so it sticks\n    vpmaxud xmm3, xmm3, xmm1\n    inc ecx\n    cmp ecx, ebx\n    jb .c",
+   "bytes": [
+    "",
+    "0B60 pC5 pFA o10 m04 m8E",
+    "0B65 pC5 pFA o10 m0C m8F",
+    "0B6A pC5 pFA o5C mC1",
+    "0B6E pC5 pF8 o54 mC5",
+    "0B72 pC5 pF0 o54 mCD",
+    "0B76 pC4 pE2 p69 o3F mD0",
+    "0B7B pC4 pE2 p61 o3F mD9",
+    "0B80 oFF mC1",
+    "0B82 o39 mD9",
+    "0B84 o72 dDA"
+   ]
   },
   {
    "id": "pack-plus",
@@ -206,7 +415,22 @@
    "from": 1127,
    "to": 1139,
    "lang": "nasm",
-   "code": "    cmp byte [rdi+rcx], 0\n    jne .skip\n    mov rax, rcx\n    shl rax, 4\n    mov rdx, [rsi+rax+CV_LEN]\n    btr rdx, 62                 ; a + conversation only goes into an empty block\n    jnc .len\n    test r12, r12\n    jnz .skip\n.len:\n    lea r14, [r12+rdx]\n    cmp r14, [ctx]\n    ja .skip"
+   "code": "    cmp byte [rdi+rcx], 0\n    jne .skip\n    mov rax, rcx\n    shl rax, 4\n    mov rdx, [rsi+rax+CV_LEN]\n    btr rdx, 62                 ; a + conversation only goes into an empty block\n    jnc .len\n    test r12, r12\n    jnz .skip\n.len:\n    lea r14, [r12+rdx]\n    cmp r14, [ctx]\n    ja .skip",
+   "bytes": [
+    "0CC3 o80 m3C m0F i00",
+    "0CC7 o75 d43",
+    "0CC9 p48 o89 mC8",
+    "0CCC p48 oC1 mE0 i04",
+    "0CD0 p48 o8B m54 m06 d08",
+    "0CD5 p48 o0F oBA mF2 i3E",
+    "0CDA o73 d05",
+    "0CDC p4D o85 mE4",
+    "0CDF o75 d2B",
+    "",
+    "0CE1 p4D o8D m34 m14",
+    "0CE5 p4C o3B m35 D40 D00 D00 D00",
+    "0CEC o77 d1E"
+   ]
   },
   {
    "id": "sampler-fix",
@@ -215,7 +439,24 @@
    "from": 2130,
    "to": 2144,
    "lang": "nasm",
-   "code": "    xorpd xmm0, xmm0\n    movsd [rsp+32], xmm0        ; sum\n    movsd xmm0, [topv]\n    movsd [rsp+40], xmm0        ; the max\n    xor edi, edi\n.p:\n    cmp rdi, rbx\n    jae .draw\n    lea rax, [topv]\n    movsd xmm0, [rax+rdi*8]\n    subsd xmm0, [rsp+40]\n    divsd xmm0, [temp]\n    call math_exp\n    lea rax, [topv]\n    movsd [rax+rdi*8], xmm0"
+   "code": "    xorpd xmm0, xmm0\n    movsd [rsp+32], xmm0        ; sum\n    movsd xmm0, [topv]\n    movsd [rsp+40], xmm0        ; the max\n    xor edi, edi\n.p:\n    cmp rdi, rbx\n    jae .draw\n    lea rax, [topv]\n    movsd xmm0, [rax+rdi*8]\n    subsd xmm0, [rsp+40]\n    divsd xmm0, [temp]\n    call math_exp\n    lea rax, [topv]\n    movsd [rax+rdi*8], xmm0",
+   "bytes": [
+    "236F p66 o0F o57 mC0",
+    "2373 pF2 o0F o11 m44 m24 d20",
+    "2379 pF2 o0F o10 m05 D4C D21 D01 D00",
+    "2381 pF2 o0F o11 m44 m24 d28",
+    "2387 o31 mFF",
+    "",
+    "2389 p48 o39 mDF",
+    "238C o73 d3C",
+    "238E p48 o8D m05 D4C D21 D01 D00",
+    "2395 pF2 o0F o10 m04 mF8",
+    "239A pF2 o0F o5C m44 m24 d28",
+    "23A0 pF2 o0F o5E m05 DE0 D91 D00 D00",
+    "23A8 oE8 D00 D00 D00 D00",
+    "23AD p48 o8D m05 D4C D21 D01 D00",
+    "23B4 pF2 o0F o11 m04 mF8"
+   ]
   },
   {
    "id": "mnm-format",
@@ -233,7 +474,13 @@
    "from": 263,
    "to": 266,
    "lang": "nasm",
-   "code": "vmovdqu xmm1, [rdi]\nvpsrlw xmm2, xmm1, 4\nvinserti128 ymm1, ymm1, xmm2, 1\nvpand ymm1, ymm1, ymm12"
+   "code": "vmovdqu xmm1, [rdi]\nvpsrlw xmm2, xmm1, 4\nvinserti128 ymm1, ymm1, xmm2, 1\nvpand ymm1, ymm1, ymm12",
+   "bytes": [
+    "- pC5 pFA o6F m0F",
+    "- pC5 pE9 o71 mD1 i04",
+    "- pC4 pE3 p75 o38 mCA i01",
+    "- pC4 pC1 p75 oDB mCC"
+   ]
   },
   {
    "id": "q4-fit",
@@ -242,7 +489,20 @@
    "from": 247,
    "to": 257,
    "lang": "nasm",
-   "code": "; with d = sum xq / sum q^2 the error is sum x^2 - (sum xq)^2 / sum q^2\nmovss xmm3, xmm1\nmulss xmm3, xmm1\ndivss xmm3, xmm2\ncomiss xmm3, [rsp+32]\njbe .tn\nmovss [rsp+32], xmm3\nmov eax, [rsp+52]\nmov [rsp+36], eax\ndivss xmm1, xmm2\nmovss [rsp+40], xmm1"
+   "code": "; with d = sum xq / sum q^2 the error is sum x^2 - (sum xq)^2 / sum q^2\nmovss xmm3, xmm1\nmulss xmm3, xmm1\ndivss xmm3, xmm2\ncomiss xmm3, [rsp+32]\njbe .tn\nmovss [rsp+32], xmm3\nmov eax, [rsp+52]\nmov [rsp+36], eax\ndivss xmm1, xmm2\nmovss [rsp+40], xmm1",
+   "bytes": [
+    "",
+    "039E pF3 o0F o10 mD9",
+    "03A2 pF3 o0F o59 mD9",
+    "03A6 pF3 o0F o5E mDA",
+    "03AA o0F o2F m5C m24 d20",
+    "03AF o76 d18",
+    "03B1 pF3 o0F o11 m5C m24 d20",
+    "03B7 o8B m44 m24 d34",
+    "03BB o89 m44 m24 d24",
+    "03BF pF3 o0F o5E mCA",
+    "03C3 pF3 o0F o11 m4C m24 d28"
+   ]
   },
   {
    "id": "dot-paths",
@@ -260,7 +520,23 @@
    "from": 145,
    "to": 158,
    "lang": "nasm",
-   "code": ".grab:\n    mov rsi, [ticket]\n    mov r12, [job_n]\n    mov rdi, [job_chunk]\n    mov r14, [job_fn]\n    mov r15, [job_ctx]\n    mov eax, esi                ; next index\n    cmp rax, r12\n    jae .out\n    lea r13, [rax+rdi]          ; our end\n    lea rdx, [rsi+rdi]\n    mov rax, rsi\n    lock cmpxchg [ticket], rdx\n    jne .grab"
+   "code": ".grab:\n    mov rsi, [ticket]\n    mov r12, [job_n]\n    mov rdi, [job_chunk]\n    mov r14, [job_fn]\n    mov r15, [job_ctx]\n    mov eax, esi                ; next index\n    cmp rax, r12\n    jae .out\n    lea r13, [rax+rdi]          ; our end\n    lea rdx, [rsi+rdi]\n    mov rax, rsi\n    lock cmpxchg [ticket], rdx\n    jne .grab",
+   "bytes": [
+    "",
+    "0120 p48 o8B m35 D40 D02 D00 D00",
+    "0127 p4C o8B m25 D20 D02 D00 D00",
+    "012E p48 o8B m3D D28 D02 D00 D00",
+    "0135 p4C o8B m35 D10 D02 D00 D00",
+    "013C p4C o8B m3D D18 D02 D00 D00",
+    "0143 o89 mF0",
+    "0145 p4C o39 mE0",
+    "0148 o73 d3A",
+    "014A p4C o8D m2C m38",
+    "014E p48 o8D m14 m3E",
+    "0152 p48 o89 mF0",
+    "0155 pF0 p48 o0F oB1 m15 D40 D02 D00 D00",
+    "015E o75 dC0"
+   ]
   },
   {
    "id": "att-keys",
@@ -269,7 +545,17 @@
    "from": 562,
    "to": 569,
    "lang": "nasm",
-   "code": "lea r9, [r8+r14*2]\nKEY ymm0, r8\nKEY ymm1, r8+r14\nKEY ymm2, r9\nKEY ymm3, r9+r14\nvhaddps ymm0, ymm0, ymm1\nvhaddps ymm2, ymm2, ymm3\nvhaddps ymm0, ymm0, ymm2    ; lo half: keys 0-3 over dims 0-3 of each 8, hi: 4-7"
+   "code": "lea r9, [r8+r14*2]\nKEY ymm0, r8\nKEY ymm1, r8+r14\nKEY ymm2, r9\nKEY ymm3, r9+r14\nvhaddps ymm0, ymm0, ymm1\nvhaddps ymm2, ymm2, ymm3\nvhaddps ymm0, ymm0, ymm2    ; lo half: keys 0-3 over dims 0-3 of each 8, hi: 4-7",
+   "bytes": [
+    "0859 p4F o8D m0C m70",
+    "085D =59",
+    "0898 =67",
+    "08DB =59",
+    "0916 =67",
+    "0959 pC5 pFF o7C mC1",
+    "095D pC5 pEF o7C mD3",
+    "0961 pC5 pFF o7C mC2"
+   ]
   },
   {
    "id": "helper-loop",
@@ -296,7 +582,16 @@
    "from": 238,
    "to": 244,
    "lang": "nasm",
-   "code": "; a row of scores per head, padded: exp8 reads and writes up to 7 past the\n; last one, which without the padding lands in the next head's row (another thread's)\nmov rax, [eng+EN_T]\nadd rax, 8\nimul rax, [eng+EN_H]\nmov r13, rax\nbuf EN_ATT, r13"
+   "code": "; a row of scores per head, padded: exp8 reads and writes up to 7 past the\n; last one, which without the padding lands in the next head's row (another thread's)\nmov rax, [eng+EN_T]\nadd rax, 8\nimul rax, [eng+EN_H]\nmov r13, rax\nbuf EN_ATT, r13",
+   "bytes": [
+    "",
+    "",
+    "03CF p48 o8B m05 D38 D00 D00 D00",
+    "03D6 p48 o83 mC0 i08",
+    "03DA p48 o0F oAF m05 D10 D00 D00 D00",
+    "03E2 p49 o89 mC5",
+    "03E5 =23"
+   ]
   }
  ]
 }

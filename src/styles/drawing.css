@@ -1,0 +1,236 @@
+/* what the drawings share. they come in two sizes, .big and .small, so that the text in them
+   stays readable on a phone */
+
+svg {
+  display: block;
+  overflow: visible;
+}
+
+figure svg {
+  width: 100%;
+  height: auto;
+}
+
+svg.small {
+  display: none;
+}
+
+@media (max-width: 720px) {
+  svg.big {
+    display: none;
+  }
+
+  svg.small {
+    display: block;
+  }
+}
+
+/* --- solid ones, drawn with src/lib/iso.js and Solid.astro ---
+   a kind (.opcode, .modrm, .disp, .imm, .prefix) sets the color of top, end and front. text on a
+   block is engraved, text on the ground is ink, and --w is the width it's drawn for */
+
+svg.iso {
+  width: calc(var(--w) * 1px);
+  max-width: 100%;
+  height: auto;
+  font-family: var(--mono);
+}
+
+.iso .t {
+  fill: var(--t);
+}
+
+.iso .e {
+  fill: var(--e);
+}
+
+.iso .f {
+  fill: var(--f);
+}
+
+.iso .edge {
+  fill: none;
+  stroke: #fff;
+  stroke-opacity: 0.45;
+}
+
+.iso .cast {
+  fill: var(--cast-ink);
+  opacity: var(--cast);
+}
+
+.iso .lines {
+  fill: none;
+  stroke: #000;
+  stroke-opacity: 0.22;
+}
+
+.iso text {
+  fill: var(--cut);
+  font-weight: 600;
+}
+
+/* the fronts are too dark for that */
+.iso :is(.opcode, .modrm, .prefix) .front {
+  fill: #fff;
+}
+
+.iso .on-ground {
+  fill: var(--ink);
+  font-weight: 500;
+  font-stretch: 87%;
+}
+
+.iso .addr {
+  fill: var(--muted);
+  font-weight: 400;
+}
+
+/* the inside of a hole, by Hole.astro */
+.iso .floor {
+  fill: var(--hole);
+}
+
+.iso .dark {
+  fill: var(--hole-dark);
+}
+
+.iso .back {
+  fill: var(--hole-back);
+}
+
+.iso .side {
+  fill: var(--hole-side);
+}
+
+.iso .ribs {
+  fill: none;
+  stroke: var(--hole-side);
+  stroke-opacity: 0.4;
+  stroke-width: 1.5;
+}
+
+.iso .lip {
+  fill: none;
+  stroke: var(--disp);
+  stroke-width: 1.5;
+  stroke-opacity: 0.8;
+}
+
+/* labels beside a drawing stand straight */
+.iso .flat text {
+  fill: var(--ink);
+  font: 400 16px var(--text);
+}
+
+.iso .flat .m {
+  font: 600 14px var(--mono);
+  font-stretch: 87%;
+}
+
+.iso .flat .b {
+  font-weight: 700;
+}
+
+.iso .flat .q {
+  fill: var(--muted);
+}
+
+.iso.small .flat text {
+  font-size: 14.5px;
+}
+
+.iso.small .flat .m {
+  font-size: 13px;
+}
+
+.iso .wire {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.5;
+}
+
+/* --- flat ones: charts, and drawings that would only get harder to read as solids ---
+   text is sized in the svg's own units, so draw at the width it will have on the page */
+
+svg:not(.iso) text {
+  font: 400 16px var(--text);
+  fill: var(--ink);
+}
+
+svg:not(.iso) .m {
+  font: 500 14px var(--mono);
+  font-stretch: 80%;
+}
+
+svg:not(.iso) .b {
+  font-weight: 700;
+}
+
+svg:not(.iso) .q {
+  fill: var(--muted);
+}
+
+svg .cpu {
+  fill: var(--cpu);
+}
+
+svg .gpu {
+  fill: var(--gpu);
+}
+
+svg .band {
+  fill: var(--slab);
+}
+
+svg .cpu-wash {
+  fill: var(--cpu-wash);
+}
+
+svg .gpu-wash {
+  fill: var(--gpu-wash);
+}
+
+svg .ln {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+svg .hair {
+  fill: none;
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+
+svg :is(.ln, .hair).cpu {
+  fill: none;
+  stroke: var(--cpu);
+}
+
+svg :is(.ln, .hair).gpu {
+  fill: none;
+  stroke: var(--gpu);
+}
+
+/* --- added for the chapters --- */
+
+/* one block opened up in front of itself: the ground between the two, by beam() in lib/ground.js */
+.iso .beam {
+  fill: var(--slab);
+  opacity: 0.8;
+}
+
+/* words on the blocks, not bytes: narrower, like .block in a line of text */
+.iso.tight .top,
+.iso.tight .front {
+  font-stretch: var(--fs, 87%);
+}
+
+/* arrows have to be seen from further away than a wire */
+.iso .way {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}

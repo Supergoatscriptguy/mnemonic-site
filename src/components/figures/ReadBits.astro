@@ -1,0 +1,44 @@
+---
+// getbits in zstd.asm: a block of bytes that's read from its end to its start, n bits at a time.
+// what has been read is gone, the n bits it takes now stand up, and r9 points at them
+import Hole from '../Hole.astro'
+import Solid from '../Solid.astro'
+import { camera, lying } from '../../lib/iso.js'
+import { arrow } from '../../lib/ground.js'
+
+const alt =
+  'A row of bytes, with the bits marked on it. Everything on the right has been read and is a hole. The next few bits before it stand up, and an arrow called r9 points to where they begin, on its way to the left, where r8 marks the first byte.'
+const cam = camera({ u: 31, ...lying(false) })
+const bit = 0.19, byte = 8 * bit
+const [bytes, pos, n] = [7, 33, 6]
+const [low, high] = [0.55, 1]
+const left = pos * bit
+const ticks = Array.from({ length: pos }, (_, i) => i + 1).map(i => cam.line([i * bit, 1, low], [i * bit, 1, low - (i % 8 ? 0.16 : low)]) + (i % 8 ? '' : cam.line([i * bit, 0, low], [i * bit, 1, low]))).join('')
+const more = Array.from({ length: n - 1 }, (_, i) => i + 1).map(i => cam.line([left + i * bit, 1, high], [left + i * bit, 1, high - 0.16])).join('')
+const gone = left + n * bit
+// the pointer, from the front
+const [pa, pb, ph] = [left + 0.02, 1.75, 0.32]
+const shape = [[-0.55, 1.35], [0.55, 1.35], [0.55, 0.5], [0, 0], [-0.55, 0.5]].map(([a, b]) => [pa + a, pb + b])
+const pointer = {
+  cast: cam.poly(...shape.map(([a, b]) => [a + 0.9 * ph, b + 0.5 * ph])),
+  front: cam.front(pa - 0.55, pb + 1.35, 0, 1.1, ph),
+  end: cam.end(pa - 0.55, pb + 0.5, 0, 0.85, ph),
+  top: cam.poly(...shape.map(p => [...p, ph])),
+}
+const shadows = [cam.shadow(0, 0, left, 1, low), cam.shadow(left, 0, n * bit, 1, high), pointer.cast].join('')
+const back = arrow(cam, [pa - 0.95, pb + 0.95], [pa - 3.1, pb + 0.95])
+cam.room(0, 0, 0, bytes * byte, 1, 0.55)
+const view = cam.view(28, 6, 2, 6)
+---
+<svg class="iso" viewBox={view} style={`--w:${view.split(' ')[2]}`} role="img" aria-label={alt}>
+  <path class="cast" d={shadows} />
+  <Hole cam={cam} a={gone + 0.03} w={bytes * byte - gone - 0.03} ribs={0} deep={0.5} id="bits-read" />
+  <Solid cam={cam} a={left} w={n * bit} h={high} kind="opcode" text="n" size={19}><path class="lines" d={more} /></Solid>
+  <Solid cam={cam} w={left - 0.03} h={low} kind="imm"><path class="lines" d={ticks} /></Solid>
+  <g class="modrm">
+    <path class="f" d={pointer.front} /><path class="e" d={pointer.end} /><path class="t" d={pointer.top} />
+    <text class="top" font-size="16" text-anchor="middle" transform={cam.on('top', pa, pb + 1.05, ph)}>r9</text>
+  </g>
+  <path class="way" d={back} />
+  <text class="on-ground addr" font-size="16" text-anchor="end" transform={cam.on('top', -0.25, 0.72)}>r8</text>
+</svg>

@@ -1,0 +1,11 @@
+/* only for the models page. on a phone the key goes under a long list of commands, so that the
+   addresses in it get the whole width */
+@media (max-width: 720px) {
+  .run:has(.cmd:nth-child(3)) {
+    display: block;
+  }
+
+  .run:has(.cmd:nth-child(3)) .copy {
+    margin-top: 0.7rem;
+  }
+}

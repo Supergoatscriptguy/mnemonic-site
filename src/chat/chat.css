@@ -1,5 +1,6 @@
-/* the chat page. it's set like the others: who is speaking stands at the left edge, the
-   words at the stop, numbers in the column for comments. what you say is on a green band */
+/* the chat page. what's said stands at the left like the text of a chapter, and everything about
+   it in a second column at --beside. solid is what the model has: a message it can still see is a
+   slab, its tokens are a pile of blocks, and what it forgot lies flat */
 
 .app main {
   display: flex;
@@ -7,7 +8,7 @@
 }
 
 .chat {
-  --stop: 6rem; /* "Mnemonic" is a wide label */
+  --beside: 46rem;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -18,16 +19,23 @@
 }
 
 .chat .doc.below {
-  padding-block: 0 5rem;
+  padding-block: 0 6rem;
 }
 
 .chat .doc > :first-child {
   margin-top: 0;
 }
 
-/* the list of models. the button stays on top while the list goes by under it */
+/* bigger to a finger than they look */
+.go .link,
+.status .link,
+.settings .link {
+  padding-block: 0.6rem;
+}
 
-.chat .choose {
+/* --- before a model runs --- */
+
+.doc > .choose {
   max-width: none;
 }
 
@@ -35,191 +43,275 @@
   max-width: var(--measure);
 }
 
-.choose > .wide {
-  margin-left: calc(-1 * var(--stop));
-  max-width: none;
-}
-
-.choose > h2 {
-  margin: 2.6rem 0 0.8rem calc(-1 * var(--stop));
+.choose h2 {
+  margin-top: 1.8rem;
 }
 
 .choose > h2:first-child {
   margin-top: 0;
 }
 
-.choose > h2:focus {
+.choose h2:focus {
   outline: 0;
 }
 
-.pick {
-  table-layout: fixed;
-}
-
-.pick :is(td, th) {
-  padding-block: 0.9rem;
-}
-
-.pick .name {
-  width: var(--stop);
-}
-
-.pick tbody {
-  border-top: 1px solid var(--rule);
-}
-
-.pick col.file {
-  width: 14.5rem;
-}
-
-.pick th {
-  padding-right: 0;
-  font-size: 1.125rem;
-  line-height: 1.3;
-}
-
-.pick .about {
-  padding-left: 0;
-}
-
-.pick td.file {
-  padding: 0;
-  height: 1px; /* lets the label fill the cell */
-}
-
-.file label {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-content: start;
-  column-gap: 0.7rem;
-  height: 100%;
-  padding: 0.9rem 0.9rem 0.8rem;
-  cursor: pointer;
-}
-
-.file label:hover {
-  background: var(--cpu-wash);
-}
-
-.file label:has(:checked) {
-  background: var(--cpu-wash);
-  outline: 2px solid var(--ink);
-  outline-offset: -2px;
-}
-
-.file label:has(:focus-visible) {
-  outline: 3px solid var(--green);
-  outline-offset: -1px;
-}
-
-.file input:focus-visible {
-  outline: 0;
-}
-
-.file .more {
-  grid-column: 2;
-  font-size: 0.9375rem;
-  color: var(--muted);
-}
-
-.chat input[type='radio'] {
-  width: 1.05rem;
-  height: 1.05rem;
-  margin: 0.2rem 0 0;
-  accent-color: var(--green);
-}
-
+/* stays in sight while the cards go by under it */
 .go {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.8rem 1.6rem;
-  margin: 0;
-  padding-block: 0.8rem;
+  gap: 0.1rem 1.8rem;
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--paper);
+  margin: 0 calc(-1 * var(--edge));
+  padding: 0.6rem var(--edge) 1rem;
+  background: var(--ground);
+  container-type: scroll-state;
+}
+
+.choose > .go {
+  max-width: none;
+}
+
+/* the edge of the ground the cards go under. a browser that can't tell draws none */
+@container scroll-state(stuck: top) {
+  .go::after {
+    content: '';
+    position: absolute;
+    inset: auto calc(50% - 50vw) 0;
+    height: 2px;
+    background: linear-gradient(var(--groove-lit) 1px, var(--groove) 1px);
+  }
+}
+
+.go .key {
+  margin-right: 0.2rem;
+}
+
+/* the biggest card stands beside the text and not under it, so all three are in sight sooner */
+.shelf {
+  display: grid;
+  grid-template: auto 1fr auto / repeat(3, minmax(0, 1fr));
+  column-gap: 1.6rem;
+}
+
+.choose > .shelf {
+  max-width: none;
+}
+
+.shelf > :is(h2, p) {
+  grid-column: 1 / 3;
+}
+
+.shelf > p {
+  grid-row: 2;
+  max-width: var(--measure);
+  margin-bottom: 1.9rem;
+}
+
+.cards {
+  display: contents;
+}
+
+.card {
+  grid-row: 3;
+  align-self: end;
+}
+
+.card:last-child {
+  grid-area: 1 / 3 / 4;
+}
+
+.card h3 {
+  margin: 0 0 1rem;
+  font-size: 2.25rem;
+  line-height: 1;
+  letter-spacing: -0.06em;
+}
+
+.card p {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+/* room for two lines on every card, so only the download makes one higher than another */
+@media (min-width: 721px) {
+  .card h3 + p {
+    min-height: 2.9em;
+  }
+}
+
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.7rem;
+  margin-block: 1rem 0.9rem;
+}
+
+.two .key {
+  min-height: 4rem;
+  padding-inline: 0.4rem;
+  font-weight: 400;
+  text-align: center;
+}
+
+.two b {
+  display: block;
+  font-size: 1.125rem;
+}
+
+.card .more {
+  color: var(--muted);
+}
+
+.more b {
+  display: block;
+  color: var(--ink);
 }
 
 .problem {
-  border-left: 3px solid var(--ink);
-  padding-left: 1rem;
-  margin-block: 0 1.8rem;
+  --d: 9px;
+  max-width: var(--measure);
+  margin-bottom: 2.4rem;
+  padding: 1rem 1.3rem 1.05rem;
+}
+
+.problem + .shelf {
+  margin-top: 3.4rem;
 }
 
 .problem p:last-child {
   margin: 0;
 }
 
+/* without javascript there's nothing to start, and the cards are only there to be read */
+@media (scripting: none) {
+  .go {
+    display: none;
+  }
+
+  .cards .key {
+    pointer-events: none;
+  }
+}
+
+/* --- the download: a hole as long as the file, and what has arrived stands in it --- */
+
 .bar {
-  height: 0.5rem;
-  background: var(--band);
-  margin-block: 1.4rem 0.7rem;
+  position: relative;
+  height: 2.9rem;
+  margin-block: 2.2rem 1.1rem;
+  border-radius: 2px;
+  background: var(--hole);
+  box-shadow: inset 0 9px 0 var(--hole-dark), 0 1px 0 var(--groove-lit);
 }
 
 .bar div {
-  height: 100%;
-  background: var(--cpu);
+  position: absolute;
+  inset: -7px 0 4px;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(var(--line) - 1px), color-mix(in srgb, var(--cut) 60%, transparent) calc(var(--line) - 1px) var(--line)),
+    linear-gradient(var(--imm) calc(100% - 13px), #fff calc(100% - 13px) calc(100% - 12px), var(--imm-front) calc(100% - 12px));
+  clip-path: inset(0 var(--left) 0 0);
 }
 
 .numbers {
   font-variant-numeric: tabular-nums;
 }
 
+/* --- the conversation --- */
+
 .examples {
-  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.9rem 0.8rem;
+  margin-bottom: 2rem;
   padding: 0;
+  list-style: none;
+}
+
+.examples li {
+  margin: 0;
+}
+
+/* they're messages nobody has sent yet, so they look like the ones that were */
+.examples .key {
+  --slab: var(--imm);
+  --slab-lit: #fff;
+  --slab-front: var(--imm-front);
+  color: var(--cut);
+  font-weight: 400;
 }
 
 .small-print {
-  font-size: 0.9375rem;
+  font-size: 1rem;
   line-height: 1.5;
 }
-
-/* the conversation */
 
 .chat .row {
   display: grid;
-  grid-template-columns: var(--stop) minmax(0, var(--measure)) minmax(0, 1fr);
+  grid-template-columns: minmax(0, var(--measure)) minmax(0, 1fr);
+  column-gap: calc(var(--beside) - var(--measure));
+}
+
+.who {
+  grid-column: 1 / -1;
+  margin-bottom: 0.4rem;
+}
+
+.who:empty {
+  display: none;
 }
 
 .chat .aside {
-  grid-column: 3;
-  margin: 0 0 0 var(--gap);
-  font-size: 0.9375rem;
-  line-height: 1.5;
-  padding-top: 0.15rem;
+  margin: 0.25rem 0 0;
+  max-width: 24rem;
+  font-size: 1rem;
+  line-height: 1.45;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
-.who {
-  font-size: 0.875rem;
-  font-weight: 700;
-  padding-top: 0.2rem;
-}
-
 .talk {
-  padding-bottom: 2.5rem;
-}
-
-.turn .row {
-  padding-block: 0.9rem;
+  padding-block: 0.6rem 1.6rem;
 }
 
 .turn .said {
-  background: var(--band);
-  margin-inline: -0.75rem;
-  padding-inline: 0.75rem;
+  margin-bottom: 1.6rem;
 }
 
 .turn .row:last-child {
-  padding-bottom: 2rem;
+  margin-bottom: 2.8rem;
 }
 
+.said .words {
+  --d: 7px;
+  justify-self: start;
+  align-self: start;
+  max-width: 100%;
+  padding: 0.7rem 1.2rem;
+  transition: transform 0.15s, box-shadow 0.15s, background-color 0.15s;
+}
+
+/* gone from the model's sight: the slab goes down into the ground, the color leaves the pile */
 .gone {
   color: var(--muted);
+}
+
+.gone .said .words {
+  --slab: var(--groove-lit);
+  --slab-lit: transparent;
+  --shade: transparent;
+  --d: 0px;
+  margin-bottom: 7px;
+  transform: translateY(7px);
+}
+
+.gone .pile {
+  --top: var(--groove-lit);
+  --front: var(--groove-lit);
 }
 
 .words > :last-child {
@@ -227,7 +319,7 @@
 }
 
 .words h3 {
-  margin: 1.4rem 0 0.5rem;
+  margin: 1.6rem 0 0.6rem;
 }
 
 .words p,
@@ -241,12 +333,16 @@
 }
 
 .words .listing {
-  margin: 1rem 0;
-  --c-text: inherit;
+  margin: 1.2rem 0 1.9rem;
 }
 
-.words .listing .line {
-  padding-inline: 1rem;
+.words > .listing:last-child {
+  margin-bottom: 0.8rem;
+}
+
+.gone .listing {
+  background: var(--groove-lit);
+  box-shadow: none;
 }
 
 .words > :first-child {
@@ -254,7 +350,7 @@
 }
 
 .words > .listing:first-child {
-  margin-top: 0.25rem;
+  margin-top: 0.3rem;
 }
 
 .text {
@@ -267,14 +363,53 @@
   mask-image: linear-gradient(#000 60%, transparent);
 }
 
-.hole {
+.said .link {
+  margin-bottom: -0.3rem;
+  padding-block: 0.6rem 0.5rem;
+}
+
+/* what was left out of a long message */
+.text .hole {
   display: block;
   width: fit-content;
-  margin-block: 0.6rem;
-  padding-inline: 0.5rem;
-  background: var(--paper);
-  color: var(--muted);
-  font-size: 0.9375rem;
+  margin-block: 0.7rem;
+  padding: 0.45rem 0.8rem 0.25rem;
+  background: var(--hole);
+  box-shadow: inset 0 5px 0 var(--hole-dark);
+  color: #efebe2;
+  font-size: 1rem;
+}
+
+.pile {
+  --top: var(--imm);
+  --front: var(--imm-front);
+  --cols: 16;
+  --w: 11px;
+  --h: 15px;
+  display: block;
+  margin-bottom: 0.45rem;
+}
+
+/* one block with the gaps to its neighbors, again and again */
+.pile i {
+  display: block;
+  width: calc(var(--cols) * var(--w));
+  height: calc(var(--rows) * var(--h));
+  background:
+    linear-gradient(90deg, transparent calc(100% - 2px), var(--ground) calc(100% - 2px)) 0 0 / var(--w) var(--h),
+    linear-gradient(var(--top) 47%, var(--front) 47% 80%, transparent 80%) 0 0 / var(--w) var(--h);
+}
+
+.pile i:last-child {
+  width: calc(var(--rest) * var(--w));
+  height: calc(min(var(--rest), 1) * var(--h));
+}
+
+.of32 {
+  --cols: 32;
+  --w: min(11px, (100vw - 2 * var(--edge) + 2px) / 32);
+  --h: 12px;
+  display: none;
 }
 
 /* most messages are read before anybody could read this */
@@ -288,174 +423,159 @@
   }
 }
 
-.line {
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
-  margin: 0 0 1.4rem;
-  font-size: 0.9375rem;
+/* as far back as the model can see: a cut across the page */
+.chat p.line {
+  margin: 0.4rem 0 2.2rem;
+  padding-top: 1.1rem;
+  max-width: none;
+  background: linear-gradient(var(--hole-dark) 3px, var(--hole) 3px 6px, var(--groove-lit) 6px 7px, transparent 7px);
+  font-size: 1rem;
   line-height: 1.4;
   color: var(--muted);
 }
 
-.listing .line {
-  display: block;
-  margin: 0;
-  font-size: inherit;
-  line-height: inherit;
-  color: inherit;
-}
-
-.chat p.line::before,
-.chat p.line::after {
-  content: '';
-  height: 1px;
-  background: var(--rule);
-}
-
-.chat p.line::before {
-  width: calc(var(--stop) - 0.9rem);
-}
-
-.chat p.line::after {
-  flex: 1;
-}
-
-/* the message box and what's under it */
+/* --- the message box and what's under it. the conversation goes into the ground above it --- */
 
 .strip {
-  margin-top: auto;
   position: sticky;
   bottom: 0;
+  z-index: 1;
+  margin-top: auto;
+  background: var(--ground);
+  box-shadow: inset 0 1px 0 var(--groove), inset 0 2px 0 var(--groove-lit);
 }
 
-.ask,
-.under {
-  background: var(--band);
+.strip > .sheet {
+  display: grid;
+  grid-template-columns: calc(var(--beside) - 3.5rem) minmax(0, 1fr);
+  column-gap: 3.5rem;
+  align-items: start;
+  padding-block: 1.3rem;
 }
 
 .ask {
-  padding-block: 1.1rem 0.35rem;
-  border-top: 1px solid var(--rule); /* a message on its own band can end up right above it */
+  --d: 14px;
+  --key-flat: color-mix(in srgb, var(--slab-front) 40%, var(--slab));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.6rem 1rem;
+  align-items: end;
+  padding: 0.9rem 1rem 0.7rem;
+  transition: transform 0.12s, box-shadow 0.12s;
 }
 
-.ask .words {
-  display: flex;
-  align-items: stretch;
-  border: 2px solid var(--ink);
-  border-radius: 2px;
-  background: var(--paper);
+/* pressed as long as somebody types on it */
+.ask:focus-within {
+  --d: 6px;
+  margin-bottom: 14px;
+  transform: translateY(8px);
 }
 
-.ask .words:focus-within {
-  outline: 2px solid var(--green);
-  outline-offset: 1px;
+.ask textarea {
+  display: block;
+  min-height: 5rem;
+  max-height: 14rem;
+  field-sizing: content;
+  resize: none;
+  /* the shade is a border here, or a long message scrolls over it */
+  padding-top: calc(0.8rem - 6px);
+  border-top: 6px solid var(--sunk-shade);
+  box-shadow: inset 0 -1px 0 var(--slab-lit);
 }
 
-.ask .toolong {
-  margin-bottom: 0.7rem;
+.ask textarea:focus-visible {
+  outline-offset: 0;
+}
+
+.ask .key {
+  width: 6.4rem;
+  padding-inline: 0;
+}
+
+/* nothing written yet: it lies flush with the slab */
+.ask .key:disabled {
+  background: var(--key-flat);
+  box-shadow: none;
+}
+
+.keyhelp,
+.toolong {
+  grid-column: 1 / -1;
+  margin: 0;
   font-size: 1rem;
   line-height: 1.45;
 }
 
-.toolong p {
-  grid-column: 2;
-  margin: 0;
-}
-
-.ask textarea {
-  flex: 1;
-  min-width: 0;
-  max-height: 14rem;
-  field-sizing: content;
-  min-height: 4.2rem;
-  padding: 0.55rem 0.8rem;
-  border: 0;
-  outline: 0;
-  resize: none;
-  background: none;
-  color: inherit;
-  font: inherit;
-  line-height: 1.45;
-}
-
-.ask textarea::placeholder {
+.keyhelp {
   color: var(--muted);
-  opacity: 1;
 }
 
-.ask .btn {
-  align-self: flex-end;
-  width: 5.4rem;
-  margin: 0.45rem;
-  padding: 0.5rem 0;
-  text-align: center;
-}
-
-.ask .stop {
-  background: var(--ink);
+.toolong {
+  padding: 0.1rem 0 0.8rem;
 }
 
 .under {
-  font-size: 0.9375rem;
-  line-height: 1.5;
-}
-
-.under .sheet {
-  padding-block: 0.35rem 1.1rem;
-}
-
-.under .sheet > * {
-  margin: 0 0 0 var(--stop);
+  font-size: 1rem;
+  line-height: 1.45;
 }
 
 .memory {
-  border: 0;
-  padding: 0;
-  min-width: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.2rem 1.4rem;
+  gap: 0.5rem 0.7rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
 
-.memory label {
-  display: flex;
-  gap: 0.45rem;
-  cursor: pointer;
+.memory .key {
+  padding-inline: 0.85rem;
+}
+
+.memory .muted {
+  width: 100%;
 }
 
 .status {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.2rem 1.4rem;
+  gap: 0 1.6rem;
+  margin: 0.5rem 0 0;
   font-variant-numeric: tabular-nums;
 }
 
-.under .sheet > .status {
-  margin-top: 0.35rem;
-}
-
 .status span {
+  width: 100%;
   color: var(--muted);
 }
 
-.settings {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.9rem 3rem;
-  max-width: 58rem;
-}
+/* --- the settings --- */
 
-.under .sheet > .settings {
-  margin-top: 0.9rem;
-  padding-top: 0.9rem;
-  border-top: 1px solid var(--rule);
+.settings {
+  grid-column: 1 / -1;
+  --d: 10px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.1rem 2.6rem;
+  max-height: 46vh;
+  overflow-y: auto;
+  margin-top: 1rem;
+  padding: 1rem 1.3rem;
+  font-size: 1rem;
+  line-height: 1.4;
 }
 
 .slider {
   display: grid;
   grid-template-columns: 1fr auto;
   align-content: start;
+  align-items: baseline;
+}
+
+.slider output {
+  font: 700 0.9375rem/1.4 var(--mono);
+  font-stretch: 87%;
 }
 
 .slider > input,
@@ -463,10 +583,48 @@
   grid-column: 1 / -1;
 }
 
+/* a groove, with a block to push along it */
 .slider input {
+  appearance: none;
   width: 100%;
-  margin: 0.25rem 0;
-  accent-color: var(--green);
+  height: 2rem;
+  margin: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.slider input::-webkit-slider-runnable-track {
+  height: 10px;
+  border-radius: 2px;
+  background: var(--sunk);
+  box-shadow: inset 0 4px 0 var(--sunk-shade), 0 1px 0 var(--slab-lit);
+}
+
+.slider input::-moz-range-track {
+  height: 10px;
+  border-radius: 2px;
+  background: var(--sunk);
+  box-shadow: inset 0 4px 0 var(--sunk-shade), 0 1px 0 var(--slab-lit);
+}
+
+.slider input::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 18px;
+  margin-top: -8px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--modrm);
+  box-shadow: inset 0 -1px 0 #a9c2ff, 0 6px 0 var(--modrm-front), 4px 9px 4px var(--shade);
+}
+
+.slider input::-moz-range-thumb {
+  width: 20px;
+  height: 18px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--modrm);
+  box-shadow: inset 0 -1px 0 #a9c2ff, 0 6px 0 var(--modrm-front), 4px 9px 4px var(--shade);
 }
 
 .settings p {
@@ -474,48 +632,100 @@
   align-self: center;
 }
 
-@media (max-height: 700px) {
-  .chat .strip {
-    display: contents;
-  }
-
-  .ask {
-    margin-top: auto;
-    position: sticky;
-    bottom: 0;
-  }
-}
-
 @media (max-width: 1179px) {
-  .chat {
-    --stop: 5.5rem;
-  }
-
   .chat .row {
-    grid-template-columns: var(--stop) minmax(0, var(--measure));
+    grid-template-columns: minmax(0, var(--measure));
   }
 
   .chat .aside {
-    grid-column: 2;
-    margin: 0.5rem 0 0;
-    padding: 0;
+    max-width: none;
+    margin-top: 0.8rem;
   }
 
-  .ask .aside {
+  .of16 {
     display: none;
   }
 
-  .pick col.file {
-    width: 11.5rem;
+  .of32 {
+    display: block;
+  }
+
+  .strip > .sheet {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.9rem;
+  }
+
+  .keyhelp {
+    display: none;
+  }
+
+  .settings {
+    grid-template-columns: 1fr 1fr;
+    margin-top: 0;
+  }
+
+  .shelf {
+    column-gap: 1rem;
+  }
+
+  .card > .face {
+    padding-inline: 1rem;
   }
 }
 
-/* one column. only the message box stays at the bottom of the screen, there's no room for more */
-@media (max-width: 720px) {
-  .chat {
-    --stop: 0rem;
+/* on a phone and in a low window only the box itself stays in sight. it's a rail then, like the
+   one with the menu */
+@media (max-width: 720px), (max-height: 700px) {
+  .strip,
+  .strip > .sheet {
+    display: contents;
   }
 
+  .ask,
+  .ask:focus-within {
+    margin: auto 0 0;
+  }
+
+  .ask {
+    --d: 10px;
+    position: sticky;
+    bottom: 10px;
+    z-index: 1;
+    gap: 0.6rem;
+    padding: 0.7rem max(var(--edge), (100vw - var(--page)) / 2) 0.65rem;
+    border-radius: 0;
+  }
+
+  .ask:focus-within {
+    --d: 4px;
+    transform: translateY(6px);
+  }
+
+  .ask textarea {
+    min-height: 4.2rem;
+    max-height: 9rem;
+  }
+
+  .keyhelp {
+    display: none;
+  }
+
+  .under,
+  .settings {
+    margin-inline: max(var(--edge), (100vw - var(--page)) / 2);
+  }
+
+  .under {
+    margin-block: 2.2rem 1.6rem;
+  }
+
+  .settings {
+    max-height: none;
+    margin-block: 0 2.4rem;
+  }
+}
+
+@media (max-width: 720px) {
   .chat .doc {
     padding-block: 2.2rem 0.4rem;
   }
@@ -524,33 +734,41 @@
     padding-block: 0 3.5rem;
   }
 
-  .chat .strip {
-    display: contents;
+  .go {
+    padding-top: 0.8rem;
   }
 
-  .ask {
-    margin-top: auto;
-    position: sticky;
-    bottom: 0;
-    padding-block: 0.7rem;
+  .go .key {
+    width: 100%;
+    margin-right: 0;
+    padding-inline: 0.6rem;
+    font-size: 1.0625rem;
   }
 
-  .ask .who {
-    display: none;
+  .shelf {
+    display: block;
+  }
+
+  .card + .card {
+    margin-top: 2rem;
+  }
+
+  .ask .key {
+    width: 4.8rem;
+    font-size: 1.0625rem;
   }
 
   .ask textarea {
-    min-height: 3.4rem;
-    max-height: 9rem;
+    padding-inline: 0.8rem;
+    font-size: 1.0625rem;
   }
 
-  .chat .row {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 0.25rem;
+  .words .listing {
+    margin-inline: 0;
   }
 
-  .toolong p {
-    grid-column: 1;
+  .words .listing .line {
+    padding-inline: 0.9rem;
   }
 
   /* how it runs is in the settings here. what the model sees stays out, without the advice */
@@ -558,100 +776,30 @@
     display: none;
   }
 
-  .chat .aside {
-    grid-column: 1;
-    margin-top: 0.35rem;
-  }
-
-  .who {
-    padding: 0;
-  }
-
-  .turn .said {
-    margin-inline: calc(-1 * var(--edge));
-    padding-inline: var(--edge);
-  }
-
-  .words .listing {
-    margin-inline: calc(-1 * var(--edge));
-  }
-
-  .words .listing .line {
-    padding-inline: var(--edge);
-  }
-
-  .chat p.line {
-    display: block;
-    padding-top: 0.45rem;
-    border-top: 1px solid var(--rule);
-  }
-
-  .chat p.line::before,
-  .chat p.line::after {
-    content: none;
-  }
-
-  .under .sheet {
-    padding-block: 0.4rem 1.4rem;
-  }
-
-  .memory,
-  .status {
-    gap: 0.4rem 1.4rem;
-  }
-
-  .under .sheet > .status {
-    margin-top: 0.6rem;
-  }
-
-  .open .sheet > .status {
-    margin-top: 0.8rem;
-  }
-
-  .status span {
-    width: 100%;
+  .memory .key {
+    flex: 1 1 100%;
   }
 
   .settings {
     grid-template-columns: 1fr;
+    gap: 1.4rem;
+    padding-inline: 1rem;
   }
 
-  /* each model becomes a block: its name, what it's like, and the two files side by side */
-  .pick,
-  .pick tbody {
-    display: block;
+  .slider input {
+    height: 2.75rem;
+  }
+}
+
+/* contrast themes take the backgrounds away, and these are nothing else */
+@media (forced-colors: active) {
+  .bar,
+  .pile,
+  .slider input {
+    forced-color-adjust: none;
   }
 
-  .chat .wide {
-    margin-inline: calc(-1 * var(--edge));
-  }
-
-  .pick tr {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    padding: 0.8rem var(--edge) 1rem;
-  }
-
-  .pick th,
-  .pick .about {
-    grid-column: 1 / -1;
-    padding: 0;
-  }
-
-  .pick .about {
-    margin-bottom: 0.6rem;
-  }
-
-  .pick colgroup {
-    display: none;
-  }
-
-  .pick td.file {
-    height: auto;
-  }
-
-  .file label {
-    padding: 0.6rem 0.5rem 0.6rem 0.6rem;
-    column-gap: 0.5rem;
+  .bar {
+    border: 1px solid CanvasText;
   }
 }

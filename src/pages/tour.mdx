@@ -3,7 +3,13 @@ layout: ../layouts/Page.astro
 title: From a data file to a reply
 lead: How Mnemonic works, on one page, in the order things happen. It takes about eight minutes to read.
 ---
+import Beside from '../components/Beside.astro'
 import Int4Group from '../components/figures/Int4Group.astro'
+import MmaCube from '../components/figures/MmaCube.astro'
+import NextToken from '../components/figures/NextToken.astro'
+import Nudge from '../components/figures/Nudge.astro'
+import OneLayer from '../components/figures/OneLayer.astro'
+import ReadBits from '../components/figures/ReadBits.astro'
 import TokenViewer from '../components/TokenViewer.jsx'
 import LossChart from '../components/figures/LossChart.astro'
 import { kit } from '../components/mdx.js'
@@ -15,6 +21,8 @@ the first reply, with a piece of the code that does the work at each of the eigh
 listings, and registers of the GPU are copper. The chapter behind each stop is linked next to it.
 
 ## Unpacking the text
+
+<Beside><ReadBits /></Beside>
 
 <Note>[The data pipeline](/chapters/data)</Note>
 
@@ -43,6 +51,8 @@ All the files together came to 20 billion tokens, and the biggest model has seen
 
 ## Multiplying matrices
 
+<Beside><MmaCube /></Beside>
+
 <Note>[Talking to the GPU](/chapters/gpu)</Note>
 
 What the model knows is in its parameters, or weights, the numbers that training adjusts. The biggest version has 755
@@ -59,6 +69,8 @@ one I train with keeps its tiles closer to the tensor cores and does 88.
 
 ## Running one layer
 
+<Beside><OneLayer /></Beside>
+
 <Note>[A transformer in PTX](/chapters/transformer)</Note>
 
 The model is a stack of layers, 28 in the biggest one. A layer gets a row of numbers for every token. It lets each token look
@@ -73,6 +85,8 @@ last matmul adds the outcome to the layer's input. After the last layer, one mor
 tokens that could come next.
 
 ## Learning from a mistake
+
+<Beside><Nudge /></Beside>
 
 <Note>[Checking the gradients](/chapters/transformer#checking-the-gradients), or how I know the backward pass is right</Note>
 
@@ -120,6 +134,8 @@ scale, and each of them is rounded to a small whole number that gets multiplied 
 That makes it 472 MB. In 8 bits it's 757 MB and answers like the full version.
 
 ## Writing a reply
+
+<Beside><NextToken /></Beside>
 
 <Note>[The CPU engine](/chapters/cpu-engine) and [The browser engine](/chapters/browser-engine)</Note>
 

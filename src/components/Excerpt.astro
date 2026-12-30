@@ -1,8 +1,9 @@
 ---
-// a piece of the project's source, by its id in data/excerpts.json, with the file's own
-// line numbers and a link to the commit it was cut from. mark="128-129" points at lines.
-// what's between the tags goes into the caption, for registers the reader has to know. with
-// `wrap`, long lines go on under themselves on a phone too, and don't scroll
+// a piece of the project's source, by its id in data/excerpts.json, with a link to the commit it
+// was cut from. nasm code has its machine code beside it, everything else the file's own line
+// numbers. mark="128-129" points at lines, by their numbers in the file. what's between the tags
+// goes into the caption, for registers the reader has to know. with `wrap`, long lines go on
+// under themselves on a phone too, and don't scroll
 import { Code } from 'astro:components'
 import data from '../data/excerpts.json'
 import { links } from '../data/site.js'
@@ -15,14 +16,14 @@ const names = { nasm: 'NASM', ptx: 'PTX', wat: 'WebAssembly text', bat: 'Batch f
 const url = `${links.github}/blob/${data.commit}/${e.file}#L${e.from}-L${e.to}`
 ---
 <figure class:list={['excerpt', { wrap }]}>
-  <figcaption>
-    <span><a href={url}><code>{e.file}</code></a>, lines {e.from} to {e.to}. <slot /></span>
-    <span class="lang">{names[e.lang]}</span>
-  </figcaption>
   <Code
     code={e.code}
     lang={langs.find(l => l.name === e.lang) ?? e.lang}
     theme={theme}
-    transformers={[listing({ from: e.from, mark: lines(mark) })]}
+    transformers={[listing({ from: e.from, mark: lines(mark), bytes: e.bytes })]}
   />
+  <figcaption>
+    <span><a href={url}><code>{e.file}</code></a>, lines {e.from} to {e.to}. <slot /></span>
+    <span class="lang">{names[e.lang]}</span>
+  </figcaption>
 </figure>

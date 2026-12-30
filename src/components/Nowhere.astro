@@ -1,0 +1,49 @@
+---
+// for the page that isn't there: a call whose address is still empty, and 404 as the three bytes it
+// is in ascii. it's what nasm makes of "call page" with page defined elsewhere, and db "404"
+import Hole from './Hole.astro'
+import Solid from './Solid.astro'
+import { camera, lying } from '../lib/iso.js'
+
+const alt = 'Two rows of blocks. A call instruction, one byte with an empty hole of four bytes behind it where the address should be. In front of it the text 404, three bytes: 34, 30 and 34.'
+const digits = [['4', '34'], ['0', '30'], ['4', '34']]
+const g = 0.03, w = 1 - 2 * g
+
+const draw = small => {
+  const cam = camera({ u: small ? 55 : 92, ...lying(small) })
+  const row = small ? 1.75 : 1.85, h = 1.15
+  const cast = cam.shadow(g, 0, w, 1, 0.7) + digits.map((_, a) => cam.shadow(a + g, row, w, 1, h)).join('')
+  cam.room(0, 0, 0, 5, 1, 0.7)
+  cam.room(0, row, 0, 3, 1, h)
+  const text = (a, b) => cam.on('top', a, b + 0.68)
+  // clear of the shadow of the row in front, and only where there's room for them
+  const says = small ? [] : [['call page', text(5.4, 0)], ['db "404"', text(4.35, row)]]
+  if (!small) cam.at(7.6, 0)
+  return { small, cam, row, h, cast, says, addr: [['00', text(-0.3, 0)], ['05', text(-0.3, row)]], view: cam.view(small ? 24 : 34, 8, small ? 8 : 14, 14) }
+}
+---
+{[false, true].map(draw).map(({ small, cam, row, h, cast, says, addr, view }) => (
+  <svg class:list={['iso nowhere', small ? 'small' : 'big']} viewBox={view} style={`--w:${view.split(' ')[2]}`} role="img" aria-label={alt}>
+    <path class="cast" d={cast} />
+    {addr.map(([t, at]) => <text class="on-ground addr" font-size={small ? 15 : 21} text-anchor="end" transform={at}>{t}</text>)}
+    {says.map(([t, at]) => <text class="on-ground" font-size="24" transform={at}>{t}</text>)}
+    <Hole cam={cam} a={1 + g} w={4 - 2 * g} ribs={4} id={`nowhere-${small}`} />
+    <Solid cam={cam} a={g} w={w} h={0.7} kind="opcode" text="E8" size={small ? 22 : 36} />
+    {digits.map(([ch, hex], a) => (
+      <Solid cam={cam} a={a + g} b={row} w={w} h={h} kind="imm">
+        <text class="ch" font-size={small ? 38 : 64} text-anchor="middle" transform={cam.on('top', a + 0.5, row + 0.76, h)}>{ch}</text>
+        <text class="hx" font-size={small ? 15 : 21} text-anchor="middle" transform={cam.on('front', a + 0.5, row + 1, h - 0.52)}>{hex}</text>
+      </Solid>
+    )).reverse()}
+  </svg>
+))}
+
+<style>
+  .nowhere .ch {
+    font-weight: 800;
+  }
+  .nowhere .hx {
+    fill: #2a251e;
+    font-weight: 500;
+  }
+</style>

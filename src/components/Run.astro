@@ -3,24 +3,26 @@
 const { cmd } = Astro.props
 const all = [cmd].flat()
 ---
-<div class="run">
-  <pre tabindex="0"><code>{all.map(c => <span class="cmd">{c + '\n'}</span>)}</code></pre>
-  <button class="copy" type="button" data-copy={all.join('\n')}>Copy</button>
+<div class="run slab">
+  <pre class="field" tabindex="0"><code>{all.map(c => <span class="cmd">{c + '\n'}</span>)}</code></pre>
+  <button class="copy key" type="button" data-copy={all.join('\n')}>Copy</button>
 </div>
 
 <style>
   .run {
+    --d: 8px;
     display: flex;
-    margin-block: 1.4rem 1.6rem;
-    border: 2px solid var(--ink);
-    border-radius: 2px;
+    align-items: flex-end;
+    gap: 0.8rem;
+    margin-block: 1.6rem 2.2rem;
+    padding: 0.7rem 0.8rem 0.6rem;
   }
   pre {
     flex: 1;
     min-width: 0;
-    padding: 0.65rem 1rem;
-    font-size: 1rem;
-    line-height: 1.6;
+    padding: 0.85rem 1rem 0.6rem;
+    font: 450 0.9375rem/1.6 var(--mono);
+    font-stretch: 78%;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
@@ -36,25 +38,20 @@ const all = [cmd].flat()
   }
   .copy {
     flex: none;
-    width: 5.2rem;
-    border: 0;
-    border-left: 2px solid var(--ink);
-    background: var(--band);
-    color: var(--ink);
-    font: 400 1rem var(--text);
-    cursor: pointer;
-  }
-  .copy:hover {
-    background: var(--ink);
-    color: var(--paper);
+    width: 5rem;
   }
   @media (max-width: 720px) {
+    .run {
+      gap: 0.6rem;
+      padding: 0.6rem;
+    }
     pre {
-      font-size: 0.875rem;
-      padding-inline: 0.6rem;
+      padding-inline: 0.7rem;
+      font-size: 0.8125rem;
     }
     .copy {
-      width: 4rem;
+      width: 4.2rem;
+      padding-inline: 0;
     }
   }
 </style>

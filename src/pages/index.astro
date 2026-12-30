@@ -4,40 +4,57 @@ import ChapterList from '../components/ChapterList.astro'
 import Excerpt from '../components/Excerpt.astro'
 import Figure from '../components/Figure.astro'
 import Path from '../components/Path.astro'
+import Readout from '../components/Readout.astro'
 import Run from '../components/Run.astro'
 import Said from '../components/Said.astro'
-import Table from '../components/Table.astro'
+import Scene from '../components/Scene.astro'
+import Tower from '../components/Tower.astro'
 import { samples } from '../data/samples.json'
 
 const sky = samples.find(s => s.q === 'Why is the sky blue?')
+const models = [
+  { name: '126M', layers: 16, width: 768, tokens: '5 billion tokens', time: '19.3 hours', loss: '3.101' },
+  { name: '300M', layers: 24, width: 1024, tokens: '10 billion tokens', time: '90.4 hours', loss: '2.841' },
+  { name: '755M', layers: 28, width: 1536, tokens: '15 billion tokens', time: '8.3 days', loss: '2.633' },
+]
 ---
 <Base>
   <div class="sheet">
     <div class="doc home">
-      <h1>A chat model I wrote in assembly</h1>
       <div class="open">
-        <div>
+        <div class="pitch">
+          <h1>Mnemonic <span class="sub">A chat model I wrote in assembly</span></h1>
           <p class="lead">
             Mnemonic is a small language model that I wrote by hand in x86-64 assembly and in PTX, the assembly language
             of NVIDIA’s GPUs. From reading the training data to the program you chat with, there’s no C in it, no Python
             and no CUDA toolkit.
           </p>
+          <p class="do">
+            <a class="key act large" href="/chat">Chat with it</a>
+            <span class="muted">Runs in your browser, nothing downloads until you say so.</span>
+          </p>
+        </div>
+        <Scene />
+        <Scene small />
+        <Readout />
+        <p class="under muted">
+          The first program of the project, <a href="/chapters/toolchain#hello-world-with-no-c-runtime">test/hello.asm</a>, byte
+          by byte as NASM assembles it, and the text it prints. The holes are addresses, which the linker fills in.
+        </p>
+      </div>
+
+      <section id="try">
+        <div>
           <p>
             I trained it at home, on a graphics card made for games. It’s nowhere near the models people usually chat
             with. It knows its name and answers simple questions, often with a mistake in it.
           </p>
-          <section id="try">
-            <p class="do">
-              <a class="btn" href="/chat">Chat with it</a>
-              <span class="muted">Runs in your browser, nothing downloads until you say so.</span>
-            </p>
-            <Run cmd="ollama run supergoatscriptguy/mnemonic" />
-            <p class="under muted">In Ollama this runs the 755M, an 803 MB download.</p>
-            <p>
-              You can also <a href="/tour">see how it works</a> on one page, or start with the first chapter,
-              <a href="/chapters/toolchain">The toolchain</a>.
-            </p>
-          </section>
+          <Run cmd="ollama run supergoatscriptguy/mnemonic" />
+          <p class="ollama muted">In Ollama this runs the 755M, an 803 MB download.</p>
+          <p>
+            You can also <a href="/tour">see how it works</a> on one page, or start with the first chapter,
+            <a href="/chapters/toolchain">The toolchain</a>.
+          </p>
         </div>
         <ul class="facts">
           <li><b>755 million</b> parameters in the biggest of three models</li>
@@ -45,7 +62,31 @@ const sky = samples.find(s => s.q === 'Why is the sky blue?')
           <li><b>One RTX 5070 Ti</b> with 16 GB</li>
           <li><b>70,000 lines</b> of NASM and 5,900 of PTX</li>
         </ul>
-      </div>
+      </section>
+
+      <h2 id="models">Three models, one graphics card</h2>
+      <p>
+        Drawn to scale: a plate for each layer, as wide as the list of numbers that goes through it. A square on top is
+        128 of them.
+      </p>
+      <ul class="wide three">
+        {models.map(m => (
+          <li>
+            <Tower {...m} />
+            <h3><a href={`/chat?model=${m.name.toLowerCase()}-int8`}>{m.name}</a></h3>
+            <dl>
+              <dt>Layers × width</dt><dd>{m.layers} × {m.width.toLocaleString('en-US')}</dd>
+              <dt>Trained on</dt><dd>{m.tokens}</dd>
+              <dt>Time on the card</dt><dd>{m.time}</dd>
+              <dt>Validation loss</dt><dd>{m.loss}</dd>
+            </dl>
+          </li>
+        ))}
+      </ul>
+      <p>
+        Validation loss is how surprised a model is by text set aside from its training, so lower is better. Each one is
+        noticeably better than the one before. <a href="/models">What they can do, and how to run each one</a>.
+      </p>
 
       <h2 id="reply">One of its replies</h2>
       <Said who="You"><p>{sky.q}</p></Said>
@@ -67,25 +108,7 @@ const sky = samples.find(s => s.q === 'Why is the sky blue?')
         tiles, and makes 32 threads together do 2,048 multiplies and adds. The loop around it is in
         <a href="/chapters/gpu#fragments-ldmatrix-and-padding">Talking to the GPU</a>.
       </p>
-      <Excerpt id="mma-sync" mark="128-129" wrap />
-
-      <h2 id="models">Three models, one graphics card</h2>
-      <div class="wide">
-        <Table>
-          <thead>
-            <tr><th>Model</th><th class="size">Layers × width</th><th>Trained on</th><th>Time on the card</th><th>Validation loss</th></tr>
-          </thead>
-          <tbody>
-            <tr><th scope="row">126M</th><td class="size">16 × 768</td><td>5 billion tokens</td><td>19.3 hours</td><td>3.101</td></tr>
-            <tr><th scope="row">300M</th><td class="size">24 × 1,024</td><td>10 billion tokens</td><td>90.4 hours</td><td>2.841</td></tr>
-            <tr><th scope="row">755M</th><td class="size">28 × 1,536</td><td>15 billion tokens</td><td>8.3 days</td><td>2.633</td></tr>
-          </tbody>
-        </Table>
-      </div>
-      <p>
-        Validation loss is how surprised a model is by text set aside from its training, so lower is better. Each one is
-        noticeably better than the one before. <a href="/models">What they can do, and how to run each one</a>.
-      </p>
+      <Excerpt id="mma-sync" wrap />
 
       <h2 id="path">From a data file to a reply</h2>
       <Figure wide>
@@ -107,88 +130,229 @@ const sky = samples.find(s => s.q === 'Why is the sky blue?')
 </Base>
 
 <style>
-  .home h1 {
-    font-size: 4.5rem;
-    letter-spacing: -0.03em;
+  .open {
+    position: relative;
+  }
+  .doc > .open {
+    max-width: none;
+  }
+  .pitch {
+    max-width: 28rem;
+  }
+  h1 {
     margin-bottom: 1.8rem;
+    font-size: 4.9rem;
+    letter-spacing: -0.07em;
+    text-shadow: 0 1px var(--s), 0 2px var(--s), 0 3px var(--s), 0 4px var(--s), 0 5px var(--s), 0 6px var(--s), 0 7px var(--s), 0 8px var(--s), 0 9px var(--s), 0.12em 0.23em 0.08em var(--shade);
+  }
+  .sub {
+    display: block;
+    margin-top: 1.5rem;
+    color: var(--ink);
+    font-size: 1.25rem;
+    line-height: 1.35;
+    letter-spacing: -0.05em;
+    text-shadow: none;
   }
   .do {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 0.8rem 1.1rem;
-    margin-top: 2rem;
+    gap: 1.2rem;
+    margin-block: 2rem 0;
+  }
+  .do .key {
+    flex: none;
+    white-space: nowrap;
   }
   .do .muted {
-    font-size: 0.9375rem;
+    max-width: 13.5rem;
+    font-size: 1rem;
     line-height: 1.35;
-    width: 12.5rem;
   }
-  .home > .open {
-    max-width: none;
+  .open :global(.readout) {
+    position: relative;
+    margin-top: 3.5rem;
   }
-  .open > div {
-    max-width: var(--measure);
+  .open .under {
+    max-width: 30rem;
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+
+  #try {
+    margin-top: 5rem;
+  }
+  .ollama {
+    margin-top: -0.8rem;
+    font-size: 1rem;
   }
   .facts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 2.4rem;
+    align-content: start;
     list-style: none;
     margin: 0;
     padding: 0;
+    color: var(--muted);
     font-size: 1rem;
     line-height: 1.4;
-    color: var(--muted);
   }
   .facts li {
     margin: 0;
-    padding-block: 0.6rem;
-    border-top: 1px solid var(--rule);
-  }
-  .facts li:last-child {
-    border-bottom: 1px solid var(--rule);
+    padding-block: 1rem 1.1rem;
+    box-shadow: 0 1px 0 var(--groove), 0 2px 0 var(--groove-lit);
   }
   .facts b {
     display: block;
-    font-size: 1.25rem;
+    margin-bottom: 0.3rem;
     color: var(--ink);
+    font: 800 1.375rem/1.2 var(--mono);
+    font-stretch: 100%;
+    letter-spacing: -0.05em;
   }
-  .under {
-    font-size: 0.9375rem;
-    margin-top: -0.9rem;
+
+  .three {
+    list-style: none;
+    margin-block: 1.5rem 2.6rem;
+    padding: 0;
+    display: grid;
+    grid-template-columns: 3fr 3.6fr 4.6fr;
+    column-gap: 2.5rem;
+    align-items: end;
+    container-type: inline-size;
+  }
+  .three li {
+    margin: 0;
+  }
+  /* all three get smaller together, or they wouldn't be to scale */
+  .three :global(.tower) {
+    width: calc(var(--w) * min(1px, 100cqw / 1248));
+    margin-bottom: 1.6rem;
+  }
+  .three h3 {
+    margin: 0 0 0.7rem;
+    font-size: 1.625rem;
+  }
+  .three dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.25rem 1.2rem;
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.4;
+  }
+  .three dt {
+    color: var(--muted);
+  }
+  .three dd {
+    margin: 0;
+    font-weight: 700;
   }
   .last {
     margin: 3rem 0 0;
   }
-  @media (min-width: 1180px) {
-    .open {
-      display: grid;
-      grid-template-columns: var(--measure) var(--side);
-      column-gap: var(--gap);
+
+  @media (max-width: 1000px) {
+    .three dl {
+      grid-template-columns: 1fr;
+      gap: 0;
     }
-    .facts {
-      margin-top: 0.5rem;
+    .three dd + dt {
+      margin-top: 0.4rem;
     }
   }
-  @media (max-width: 1179px) {
-    .home h1 {
-      font-size: 3.25rem;
+
+  @media (min-width: 1200px) {
+    .open {
+      min-height: 57rem;
+    }
+    .open :global(.scene.big) {
+      position: absolute;
+      right: max(-5.75rem, (78rem - 100vw) / 2);
+      top: -1.5rem;
+      width: min(54rem, 100vw - 36rem);
+    }
+    .open :global(.readout) {
+      width: 27rem;
+    }
+    .open .under {
+      position: absolute;
+      right: 0;
+      top: calc(min(54rem, 100vw - 36rem) * 0.92 + 1.5rem);
+      width: 28rem;
+    }
+    #try > * {
+      max-width: none;
+    }
+    #try {
+      display: grid;
+      grid-template-columns: var(--measure) 1fr;
+      column-gap: 6rem;
+    }
+  }
+  @media (max-width: 1199px) {
+    .open :global(.scene.big) {
+      margin: 3rem 0 2rem;
+    }
+    .open :global(.readout) {
+      max-width: 34rem;
+    }
+    .open .under {
+      margin-top: 2.4rem;
     }
     .facts {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      column-gap: 2rem;
       max-width: var(--measure);
-      margin-top: 2rem;
-    }
-    .facts li:nth-last-child(2) {
-      border-bottom: 1px solid var(--rule);
+      margin-top: 2.4rem;
     }
   }
   @media (max-width: 720px) {
-    .home h1 {
-      font-size: 2.625rem;
+    h1 {
+      font-size: min(4.9rem, 15.6vw);
     }
-    .size {
-      display: none;
+    .sub {
+      font-size: 1.125rem;
+    }
+    .open :global(.scene.small) {
+      margin: 2.5rem 0 1.8rem;
+    }
+    .open :global(.readout) {
+      margin-top: 0;
+      padding-inline: 1rem;
+    }
+    #try {
+      margin-top: 3.5rem;
+    }
+    .facts {
+      column-gap: 1.4rem;
+    }
+    .facts b {
+      font-size: 1.0625rem;
+      font-stretch: 87%;
+    }
+    .three {
+      grid-template-columns: 1fr;
+      row-gap: 2.5rem;
+    }
+    .three li {
+      display: grid;
+      grid-template-columns: 10.5rem minmax(0, 1fr);
+      column-gap: 1rem;
+      align-items: center;
+    }
+    .three :global(.tower) {
+      grid-row: 1 / 3;
+      width: calc(var(--w) * 0.39px);
+      margin: 0;
+    }
+    .three h3 {
+      align-self: end;
+      margin-bottom: 0.3rem;
+    }
+    .three dl {
+      align-self: start;
+      font-size: 0.9375rem;
+      line-height: 1.35;
     }
   }
 </style>

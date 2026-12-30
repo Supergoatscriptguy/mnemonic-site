@@ -1,5 +1,6 @@
 // the chat page. state.js knows everything, this only draws it. the page is one long
-// column: what was said, then whatever comes next, a message box or the list of models
+// column: what was said, then whatever comes next, a message box or the list of models.
+// what the model still has is solid, what it forgot lies flat (chat.css)
 import { Fragment, memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { byId, rows } from './models.js'
 import { cores } from './chat-session.js'
@@ -94,23 +95,21 @@ export default function Chat() {
       </div>
       {phase === 'live' && (
         <div className="strip">
-          <form className="ask" onSubmit={ev => { ev.preventDefault(); busy ? chat.stop() : send(text) }}>
-            {s.long && s.long.text === text.trim() && <TooLong {...s.long} send={() => send(text, true)} />}
-            <div className="sheet row">
-              <label className="who" htmlFor="say">You</label>
-              <div className="words">
-                <textarea
-                  id="say" ref={box} rows={2} value={text} placeholder="Write a message" aria-describedby="keys"
-                  onChange={ev => setText(ev.target.value)}
-                  // while a reply is being written enter does nothing, so what's typed stays
-                  onKeyDown={ev => { if (ev.key === 'Enter' && !ev.shiftKey && !ev.nativeEvent.isComposing) { ev.preventDefault(); send(text) } }}
-                />
-                <button className={busy ? 'btn stop' : 'btn'} disabled={!busy && !text.trim()}>{busy ? 'Stop' : 'Send'}</button>
-              </div>
-              <p className="aside" id="keys">Enter sends, Shift+Enter makes a new line, Escape stops the reply.</p>
-            </div>
-          </form>
-          <Below chat={chat} s={s} />
+          <div className="sheet">
+            <form className="ask slab" onSubmit={ev => { ev.preventDefault(); busy ? chat.stop() : send(text) }}>
+              {s.long && s.long.text === text.trim() && <TooLong {...s.long} send={() => send(text, true)} />}
+              <label className="vh" htmlFor="say">You</label>
+              <textarea
+                id="say" className="field" ref={box} rows={2} value={text} placeholder="Write a message" aria-describedby="keys"
+                onChange={ev => setText(ev.target.value)}
+                // while a reply is being written enter does nothing, so what's typed stays
+                onKeyDown={ev => { if (ev.key === 'Enter' && !ev.shiftKey && !ev.nativeEvent.isComposing) { ev.preventDefault(); send(text) } }}
+              />
+              <button className={busy ? 'key large' : 'key act large'} disabled={!busy && !text.trim()}>{busy ? 'Stop' : 'Send'}</button>
+              <p className="keyhelp" id="keys">Enter sends, Shift+Enter makes a new line, Escape stops the reply.</p>
+            </form>
+            <Below chat={chat} s={s} />
+          </div>
         </div>
       )}
       <p className="vh" role="status">{spoken(s)}</p>
@@ -129,18 +128,16 @@ function spoken({ phase, load, busy, turns, forgot }) {
 }
 
 const TooLong = ({ tokens, room, lost, send }) => (
-  <div className="sheet row toolong" role="alert">
-    <p>
-      That’s about {about(tokens)} tokens, and this model can read {num(room)} at a time. You can shorten it, or{' '}
-      <button type="button" className="link" onClick={send}>send it without the middle</button>, which leaves out {num(lost)} characters.
-    </p>
-  </div>
+  <p className="toolong" role="alert">
+    That’s about {about(tokens)} tokens, and this model can read {num(room)} at a time. You can shorten it, or{' '}
+    <button type="button" className="link" onClick={send}>send it without the middle</button>, which leaves out {num(lost)} characters.
+  </p>
 )
 
 const Empty = ({ ask }) => (
   <>
     <p>Ask it something, or start with one of these.</p>
-    <ul className="examples">{examples.map(e => <li key={e}><button type="button" className="link" onClick={() => ask(e)}>{e}</button></li>)}</ul>
+    <ul className="examples">{examples.map(e => <li key={e}><button type="button" className="key" onClick={() => ask(e)}>{e}</button></li>)}</ul>
     <p className="muted small-print">
       It’s a small model, so check anything that matters. Leaving or closing this page ends the conversation. The
       downloaded file stays.
@@ -150,58 +147,71 @@ const Empty = ({ ask }) => (
 
 // ---- before a model runs
 
+// the smallest first, so the cards make a staircase
+const cards = [...rows].sort((a, b) => a.files[0].bytes - b.files[0].bytes)
+
 function Pick({ chat, s }) {
   const m = byId(s.pick), here = s.kept.includes(m.id), again = s.turns.length > 0
-  // the button stays in sight above the table, and says what the table picks
+  // the button stays in sight above the cards, and says what's picked there
   const go = s.able ? (
     <p className="go">
-      <button type="button" className="btn" onClick={chat.start}>
+      <button type="button" className="key act large" onClick={chat.start}>
         {here ? `Start the ${m.model}` : s.error?.code === 'download' ? `Try the ${m.model} again (${mb(m.bytes)} MB)` : `Download the ${m.model} and start (${mb(m.bytes)} MB)`}
       </button>
       {here && <button type="button" className="link" onClick={chat.forgetFile}>Delete the downloaded file</button>}
       {again && <button type="button" className="link" onClick={chat.clear}>Clear the conversation</button>}
     </p>
   ) : <Unable />
+  const head = <h2 id="pick" tabIndex={-1}>{again ? 'Pick a model to continue' : 'Or pick another'}</h2>
   return (
     <div className="choose">
       {s.error && <Problem error={s.error} />}
+      <noscript>
+        <p className="slab problem">The chat needs JavaScript. In Ollama, <code>ollama run supergoatscriptguy/mnemonic</code> runs the 755M, an 803 MB download.</p>
+      </noscript>
       {!again && go}
-      <h2 id="pick" tabIndex={-1}>{again ? 'Pick a model to continue' : 'Or pick another'}</h2>
+      {again && head}
       {again && go}
-      <p>
-        Each comes in two versions. The smaller one keeps its weights in 4 bits instead of 8, so it’s a quicker download
-        and its answers are slightly worse.
-      </p>
-      <div className="wide">
-        <table className="pick">
-          <colgroup><col className="name" /><col /><col className="file" /><col className="file" /></colgroup>
-          <thead className="vh"><tr><th>Model</th><th>What it’s like</th><th>Better</th><th>Smaller</th></tr></thead>
-          <tbody>
-            {rows.map(r => (
-              <tr key={r.name}>
-                <th scope="row">{r.name}</th>
-                <td className="about">{r.about}</td>
-                {r.files.map(f => (
-                  <td key={f.id} className="file">
-                    <label>
-                      <input type="radio" name="model" checked={f.id === s.pick} onChange={() => chat.pick(f.id)} />
-                      <span className="vh">{f.model}, </span>
-                      <span>{f.weights === 'int8' ? 'Better' : 'Smaller'}, <b>{mb(f.bytes)} MB</b></span>
-                      <span className="more">{f.weights}, {f.memoryMB} MB of memory{s.kept.includes(f.id) && <><br />Already on this computer</>}</span>
-                    </label>
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="shelf">
+        {!again && head}
+        <p>
+          Each comes in two versions. The smaller one keeps its weights in 4 bits instead of 8, so it’s a quicker download
+          and its answers are slightly worse. A slab is as thick as its download, with a line for every 100 MB.
+        </p>
+        <div className="cards" role="radiogroup" aria-labelledby="pick">
+          {cards.map(r => {
+            const on = r.files.find(f => f.id === s.pick)
+            return (
+              <div key={r.name} className={on ? 'card ivory' : 'card'}>
+                <div className="face">
+                  <h3>{r.name}</h3>
+                  <p>{r.about}</p>
+                  <div className="two">
+                    {r.files.map(f => (
+                      <label key={f.id} className={f.id === s.pick ? 'key on' : 'key'}>
+                        <input type="radio" name="model" checked={f.id === s.pick} onChange={() => chat.pick(f.id)} aria-describedby={'about-' + f.id} />
+                        <span><span className="vh">{f.model}, </span>{f.weights === 'int8' ? 'Better' : 'Smaller'} <b>{mb(f.bytes)} MB</b></span>
+                      </label>
+                    ))}
+                  </div>
+                  {r.files.map(f => (
+                    <p key={f.id} className="more" id={'about-' + f.id}>
+                      {f.weights}, {f.memoryMB} MB of memory{s.kept.includes(f.id) && <b>Already on this computer</b>}
+                    </p>
+                  ))}
+                </div>
+                <div className="front" style={{ '--d': `${(on ?? r.files[0]).bytes / 1e7}px` }} />
+              </div>
+            )
+          })}
+        </div>
       </div>
     </div>
   )
 }
 
 const Unable = () => (
-  <div className="problem">
+  <div className="slab problem">
     <p>
       This browser can’t run the engine. It needs Chrome or Edge 91, Firefox 114 or Safari 16.4, or a newer version of
       one of them.
@@ -214,7 +224,7 @@ function Problem({ error: { code, id } }) {
   const m = byId(id)
   if (code === 'isolation' || code === 'simd') return <Unable />
   return (
-    <p className="problem" role="alert">
+    <p className="slab problem" role="alert">
       {code === 'download' ? 'The download was interrupted, so it has to start over.'
         : code === 'memory' ? `There wasn’t enough memory. The ${m.model} needs about ${m.memoryMB} MB in ${m.weights}. Closing other tabs can help, and so can a smaller model.`
         : code === 'model' ? 'The file that arrived isn’t one the engine can read. Delete it if it was kept, and try again.'
@@ -229,16 +239,17 @@ function Loading({ s: { load, turns }, cancel }) {
   return (
     <>
       <h2>{cached ? 'Loading' : 'Downloading'} the {byId(id).model} in {byId(id).weights}</h2>
+      {/* a hole as long as the file, that fills up. a line every 100 MB, like on the cards */}
       <div className="bar" role="progressbar" aria-label="Loading the model" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor((100 * got) / total)}>
-        <div style={{ width: `${(100 * got) / total}%` }} />
+        <div style={{ '--left': `${100 - (100 * got) / total}%`, '--line': `${1e10 / total}%` }} />
       </div>
       <p className="numbers">
         {got === total ? 'Starting the engine.'
-          : `${mb(got)} of ${mb(total)} MB` + (cached ? ', from your browser’s copy'
+          : <><b>{mb(got)} of {mb(total)} MB</b>{cached ? ', from your browser’s copy'
             : rate > 1e5 ? `, ${rate < 1e7 ? (rate / 1e6).toFixed(1) : mb(rate)} MB a second, about ${time} left`
-            : quiet ? (got ? ', nothing is arriving right now' : ', nothing has arrived yet') + '. You can wait, or cancel and try again.' : '')}
+            : quiet ? (got ? ', nothing is arriving right now' : ', nothing has arrived yet') + '. You can wait, or cancel and try again.' : ''}</>}
       </p>
-      <p><button type="button" className="link" onClick={cancel}>Cancel</button></p>
+      <p className="keys"><button type="button" className="key" onClick={cancel}>Cancel</button></p>
       {turns.length > 0 && <p className="muted">It won’t know anything about the conversation above.</p>}
     </>
   )
@@ -293,6 +304,7 @@ const Turn = memo(function Turn({ t, name, back }) {
           {t.state === 'done' && !t.reply.trim() && <p className="muted">The model ended its reply without writing anything.</p>}
         </div>
         <p className="aside">
+          {t.n > 0 && <Pile n={t.n} />}
           {name && <>{title(t.by)}<br /></>}
           {t.state === 'writing' ? t.n > 4 && `${num(t.rate)} tokens a second`
             : t.n > 0 && `${num(t.n)} token${t.n === 1 ? '' : 's'}${t.rate ? `, ${num(t.rate)} a second` : ''}`}
@@ -303,6 +315,12 @@ const Turn = memo(function Turn({ t, name, back }) {
   )
 })
 
+// a block for every token, 16 to a row like a hex dump, or 32 where it lies under the reply.
+// a reply can have 1,000, so each is only two boxes with a pattern: the full rows and the last one
+const Pile = ({ n }) => [16, 32].map(w => (
+  <span key={w} className={'pile of' + w} aria-hidden="true" style={{ '--rows': Math.floor(n / w), '--rest': n % w }}><i /><i /></span>
+))
+
 const ends = {
   stopped: 'Stopped',
   max: 'Cut off at the longest reply allowed, which you can change in the settings',
@@ -311,10 +329,10 @@ const ends = {
 }
 
 // a pasted page would push everything else away, so it starts folded
-function Said({ t: { text, cut }, lost }) {
+function Said({ t: { text, cut, known }, lost }) {
   const long = text.length > 1200, [open, setOpen] = useState(false)
   return (
-    <div className="words">
+    <div className={known ? 'words slab ivory' : 'words slab'}>
       <div className={long && !open ? 'text fold' : 'text'}>
         {cut ? <>{text.slice(0, cut.from)}<span className="hole">{num(lost)} characters left out</span>{text.slice(cut.to)}</> : text}
       </div>
@@ -329,12 +347,12 @@ function Below({ chat, s }) {
   const [open, setOpen] = useState(false)
   const set = chat.settings(), { live, busy, turns, used } = s
   return (
-    <div className={open ? 'under open' : 'under'}>
-      <div className="sheet">
+    <>
+      <div className={open ? 'under open' : 'under'}>
         <fieldset className="memory">
           <legend className="vh">What the model gets to see</legend>
-          <label><input type="radio" name="memory" checked={!set.remember} onChange={() => chat.set('remember', false)} /> Each message on its own</label>
-          <label><input type="radio" name="memory" checked={set.remember} onChange={() => chat.set('remember', true)} /> Remember the conversation</label>
+          <label className={set.remember ? 'key' : 'key on'}><input type="radio" name="memory" checked={!set.remember} onChange={() => chat.set('remember', false)} /> Each message on its own</label>
+          <label className={set.remember ? 'key on' : 'key'}><input type="radio" name="memory" checked={set.remember} onChange={() => chat.set('remember', true)} /> Remember the conversation</label>
           <span className="muted">Small models usually do better one message at a time.</span>
         </fieldset>
         <p className="status">
@@ -346,9 +364,9 @@ function Below({ chat, s }) {
           <button type="button" className="link" aria-expanded={open} onClick={() => setOpen(!open)}>Settings</button>
           <button type="button" className="link" onClick={chat.unload}>Unload or switch model</button>
         </p>
-        {open && <Settings chat={chat} set={set} changed={Object.keys(limits).some(k => k in s.mine)} />}
       </div>
-    </div>
+      {open && <Settings chat={chat} set={set} changed={Object.keys(limits).some(k => k in s.mine)} />}
+    </>
   )
 }
 
@@ -365,7 +383,7 @@ function Settings({ chat, set, changed }) {
     )
   }
   return (
-    <div className="settings">
+    <div className="settings slab">
       {slider('temp', 'Temperature', 0.05, set.temp.toFixed(2), '0 always takes the likeliest token, higher is more varied')}
       {slider('topp', 'Top-p', 0.05, set.topp.toFixed(2), 'Leaves out the unlikeliest tokens')}
       {slider('rep', 'Repetition penalty', 0.01, set.rep.toFixed(2), `Looks at the last ${set.window} tokens of the reply, 1 is off`)}

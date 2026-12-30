@@ -1,0 +1,147 @@
+/* the colors of both themes, the type and the widths. a color is named after its job, and the
+   jobs come from machine code: an opcode does something, modrm and displacement say where, an
+   immediate is a value, a prefix changes what comes after it, a hole is an address the linker
+   still has to fill in. every block color has a top, a lit end, a dark front, and a version
+   for text on a slab or on the ground (-ink) */
+
+:root {
+  color-scheme: dark;
+
+  --ground: #23272f;        /* the page */
+  --groove: #171a20;        /* a line cut into it, and the edge of the cut that the light catches */
+  --groove-lit: #353c48;
+  --ink: #efebe2;
+  --muted: #bac0cb;
+  --title: #f4eddd;
+  --title-front: #9b9283;
+  --shade: rgb(7 8 11 / 0.5);
+
+  --slab: #3d4553;
+  --slab-lit: #687388;
+  --slab-front: #2a303a;
+  --slab-front-ink: #d5d8de;
+  --mark: #272c35;          /* a line of a listing that the text is about */
+  --key: #525c6c;           /* what can be pressed */
+  --key-lit: #6d788d;
+  --key-front: #20252c;
+  --sunk: #181b21;          /* where you type */
+  --sunk-shade: #0b0d10;
+
+  --op: #ff7a48;     --op-end: #ee5d29;     --op-front: #a83a14;     --op-ink: #ffa37e;
+  --modrm: #6f99ff;  --modrm-end: #4f7bf0;  --modrm-front: #2c4ca3;  --modrm-ink: #9dbaff;
+  --disp: #c0d2ff;   --disp-end: #a1b9f5;   --disp-front: #657cb6;
+  --imm: #f4eddd;    --imm-end: #ddd4c1;    --imm-front: #9b9283;    --imm-ink: #f4eddd;
+  --prefix: #8d97a9; --prefix-end: #737d90; --prefix-front: #485060; --prefix-ink: #b0b6c2;
+  --cut: #14110f;           /* what's engraved in a block of any of these */
+
+  --hole: #101217;
+  --hole-dark: #090a0d;
+  --hole-back: #0c0e12;
+  --hole-side: #434b5a;
+  --wall: #4d5666;  --wall-end: #667085;  --wall-front: #313844;
+  --cast: 0.62;             /* how dark a shadow is in a drawing, and its color */
+  --cast-ink: #07080a;
+
+  /* flat drawings and charts, where thin lines have to show on the ground */
+  --cpu: #6f99ff;
+  --gpu: #ff7a48;
+  --cpu-wash: #37486f;
+  --gpu-wash: #6b4034;
+  --rule: #4d5768;
+  --link: #ff7a48;
+
+  --text: 'Atkinson Hyperlegible Next Variable', 'Segoe UI', system-ui, sans-serif;
+  --mono: 'Martian Mono Variable', ui-monospace, Consolas, monospace;
+
+  --page: 78rem;
+  --measure: 41rem;
+  --side: 24rem;
+  --edge: 1.75rem;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --ground: #cdd1d7;
+  --groove: #a5abb6;
+  --groove-lit: #e6e9ed;
+  --ink: #15181d;
+  --muted: #434a56;
+  --title: #20242c;
+  --title-front: #858d9b;
+  --shade: rgb(30 36 48 / 0.32);
+  --slab: #e4e7eb;
+  --slab-lit: #ffffff;
+  --slab-front: #9aa1ae;
+  --slab-front-ink: #101318;
+  --mark: #fffdf6;
+  --key: #c6cbd3;
+  --key-lit: #f6f7f9;
+  --key-front: #7d8593;
+  --sunk: #f7f8f9;
+  --sunk-shade: #8d95a3;
+  --op-ink: #9c2f08;
+  --modrm-ink: #1c3f9f;
+  --imm: #fffdf6; --imm-end: #ebe6d8; --imm-front: #a09a8b; --imm-ink: #15181d;
+  --prefix-ink: #434a56;
+  --hole: #4b525e;
+  --hole-dark: #363c47;
+  --hole-back: #3d434e;
+  --hole-side: #a9b0bc;
+  --wall: #b4bac5; --wall-end: #e2e5e9; --wall-front: #858d9b;
+  --cast: 0.3;
+  --cast-ink: #1a2030;
+  --cpu: #2c4ca3;
+  --gpu: #a83a14;
+  --cpu-wash: #a9bdf0;
+  --gpu-wash: #efb49c;
+  --rule: #a5abb6;
+  --link: #c4420f;
+}
+
+/* the same again for people without javascript, who can't pick a theme */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    color-scheme: light;
+    --ground: #cdd1d7;
+    --groove: #a5abb6;
+    --groove-lit: #e6e9ed;
+    --ink: #15181d;
+    --muted: #434a56;
+    --title: #20242c;
+    --title-front: #858d9b;
+    --shade: rgb(30 36 48 / 0.32);
+    --slab: #e4e7eb;
+    --slab-lit: #ffffff;
+    --slab-front: #9aa1ae;
+    --slab-front-ink: #101318;
+    --mark: #fffdf6;
+    --key: #c6cbd3;
+    --key-lit: #f6f7f9;
+    --key-front: #7d8593;
+    --sunk: #f7f8f9;
+    --sunk-shade: #8d95a3;
+    --op-ink: #9c2f08;
+    --modrm-ink: #1c3f9f;
+    --imm: #fffdf6; --imm-end: #ebe6d8; --imm-front: #a09a8b; --imm-ink: #15181d;
+    --prefix-ink: #434a56;
+    --hole: #4b525e;
+    --hole-dark: #363c47;
+    --hole-back: #3d434e;
+    --hole-side: #a9b0bc;
+    --wall: #b4bac5; --wall-end: #e2e5e9; --wall-front: #858d9b;
+    --cast: 0.3;
+    --cast-ink: #1a2030;
+    --cpu: #2c4ca3;
+    --gpu: #a83a14;
+    --cpu-wash: #a9bdf0;
+    --gpu-wash: #efb49c;
+    --rule: #a5abb6;
+    --link: #c4420f;
+  }
+}
+
+@media (max-width: 720px) {
+  :root {
+    --edge: 1.25rem;
+  }
+}

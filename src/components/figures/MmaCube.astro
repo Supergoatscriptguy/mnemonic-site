@@ -1,0 +1,43 @@
+---
+// one mma.sync as the multiplies and adds it does, a cube for each: 16 rows of a, 8 columns of b
+// and the 16 numbers they meet in. a is the side on the left, b the one on the right, and c, the
+// sums along k, the top
+import Solid from '../Solid.astro'
+import { camera } from '../../lib/iso.js'
+
+const alt =
+  'A block of 16 by 8 by 16 small cubes, 2,048 in all, one for each multiply and add. The tile A is its left side, B its right side and C, the result, its top.'
+const cam = camera({ u: 9.2, turn: 40, tilt: 30, cast: [0.5, 0.2] })
+const [m, n, k] = [16, 8, 16]
+const to = c => Array.from({ length: c - 1 }, (_, i) => i + 1)
+const grid = [
+  ...to(n).map(a => cam.line([a, 0, k], [a, m, k], [a, m, 0])),
+  ...to(m).map(b => cam.line([n, b, k], [0, b, k], [0, b, 0])),
+  ...to(k).map(z => cam.line([0, 0, z], [0, m, z], [n, m, z])),
+].join('')
+const shadow = cam.shadow(0, 0, n, m, k)
+cam.room(0, 0, 0, n, m, k)
+const view = cam.view(30, 4, 6, 20)
+const mid = (...p) => cam.at(...p).map(Math.round)
+const [ea, eb, ez] = [mid(0, m / 2, 0), mid(n / 2, m, 0), mid(0, 0, k / 2)]
+---
+<svg class="iso" viewBox={view} style={`--w:${view.split(' ')[2]}`} role="img" aria-label={alt}>
+  <path class="cast" d={shadow} />
+  <Solid cam={cam} w={n} d={m} h={k} kind="opcode"><path class="lines" d={grid} /></Solid>
+  <g class="opcode letters">
+    <text font-size="57" text-anchor="middle" transform={cam.on('end', 0, m / 2, k / 2 - 2.2)}>A</text>
+    <text class="front" font-size="57" text-anchor="middle" transform={cam.on('front', n / 2, m, k / 2 - 2.2)}>B</text>
+    <text font-size="57" text-anchor="middle" transform={cam.on('top', n / 2, m / 2 + 2.2, k)}>C</text>
+  </g>
+  <g class="flat">
+    <text class="m q" x={ez[0] - 8} y={ez[1] + 5} text-anchor="end">16</text>
+    <text class="m q" x={ea[0] - 8} y={ea[1] + 14} text-anchor="end">16</text>
+    <text class="m q" x={eb[0] + 8} y={eb[1] + 16}>8</text>
+  </g>
+</svg>
+<style>
+  .letters text {
+    font-weight: 800;
+    font-stretch: 112%;
+  }
+</style>

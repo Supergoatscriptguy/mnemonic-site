@@ -1,0 +1,214 @@
+/* the frame every page has: header, footer, and how text, notes and wide things are placed */
+
+.sheet {
+  width: 100%;
+  max-width: calc(var(--page) + 2 * var(--edge));
+  margin-inline: auto;
+  padding-inline: var(--edge);
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+main {
+  flex: 1;
+}
+
+/* --- header: a rail with the keys on it --- */
+
+.top {
+  position: relative;
+  z-index: 2;
+  background: var(--slab);
+  box-shadow: inset 0 -1px 0 var(--slab-lit), 0 10px 0 var(--slab-front), 0 20px 14px var(--shade);
+}
+
+.top .sheet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.5rem;
+  padding-block: 0.65rem 0.75rem;
+}
+
+.top .name {
+  padding-block: 0.6rem;
+  font: 800 1.25rem/1.12 var(--mono);
+  font-stretch: 112%;
+  letter-spacing: -0.045em;
+  text-decoration: none;
+}
+
+.top nav {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.top .key {
+  --shade: transparent;
+  --d: 5px;
+  padding-inline: 0.95rem;
+}
+
+.top .key[aria-current] {
+  --d: 2px;
+  transform: translateY(3px);
+}
+
+.theme .to-dark,
+[data-theme='light'] .theme .to-light {
+  display: none;
+}
+
+[data-theme='light'] .theme .to-dark {
+  display: inline;
+}
+
+@media (scripting: none) {
+  .top .theme {
+    display: none;
+  }
+}
+
+.skip {
+  position: absolute;
+  left: -100vw;
+}
+
+.skip:focus {
+  left: 1rem;
+  top: 1rem;
+  z-index: 9;
+  padding: 0.65rem 1rem;
+  background: var(--slab);
+}
+
+/* --- footer, with the wall --- */
+
+.bottom {
+  overflow: hidden;
+  margin-top: 6rem;
+}
+
+.bottom p {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.bottom .wall {
+  width: 100%;
+  height: auto;
+  min-height: 9rem;
+  margin-top: 1.5rem;
+}
+
+.wall .t {
+  fill: var(--wall);
+}
+
+.wall .e {
+  fill: var(--wall-end);
+}
+
+.wall .f {
+  fill: var(--wall-front);
+}
+
+/* --- .doc holds a page's text. it keeps to the measure, and headings, listings and .wide have
+   the whole sheet. notes stand on the right, beside the paragraph after them --- */
+
+.doc {
+  padding-block: 4.5rem 0;
+}
+
+.doc::after {
+  content: '';
+  display: block;
+  clear: both;
+}
+
+.doc > *,
+.doc > section > * {
+  max-width: var(--measure);
+}
+
+.doc > :is(h1, h2, section, .wide, .listing, .excerpt),
+.doc > section > :is(h2, .wide, .listing, .excerpt) {
+  max-width: none;
+}
+
+@media (min-width: 1180px) {
+  .note {
+    float: right;
+    clear: right;
+    width: var(--side);
+    max-width: none;
+    margin-top: 0.2rem;
+  }
+
+  .doc > :is(h2, .wide, .listing, .excerpt),
+  .doc > section > :is(h2, .wide, .listing, .excerpt) {
+    clear: both;
+  }
+}
+
+@media (max-width: 1179px) {
+  .top .sheet {
+    column-gap: 0.9rem;
+  }
+
+  .top .key {
+    padding-inline: 0.75rem;
+  }
+}
+
+@media (max-width: 720px) {
+  .doc {
+    padding-block: 2.8rem 0;
+  }
+
+  .top .sheet {
+    gap: 0.4rem 0.5rem;
+    padding-block: 0.4rem 0.8rem;
+  }
+
+  .top .name {
+    flex: 1;
+  }
+
+  .top nav {
+    order: 1;
+    width: 100%;
+    margin: 0;
+    gap: 0.3rem;
+  }
+
+  .top .key {
+    flex: 1 1 auto;
+    padding-inline: 0;
+    font-size: 0.9375rem;
+  }
+
+  .top .theme {
+    flex: none;
+    padding-inline: 0.9rem;
+  }
+
+  .bottom {
+    margin-top: 4rem;
+  }
+}
+
+@media print {
+  .top nav,
+  .top .theme,
+  .copy,
+  .wall {
+    display: none;
+  }
+}

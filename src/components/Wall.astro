@@ -1,0 +1,25 @@
+---
+// the start of engine.wasm, the engine of the chat page, as a wall at the end of every page. a
+// block is as tall as its value
+import { readFileSync } from 'node:fs'
+import { camera } from '../lib/iso.js'
+const { cols = 34, rows = 7 } = Astro.props
+const cam = camera({ u: 42, turn: 5, tilt: 34 })
+const g = 0.03
+const all = [...readFileSync('public/engine.wasm').subarray(0, cols * rows)].map(v => 0.12 + (v / 255) * 1.9)
+// a row of blocks hides what's behind it and nothing of itself, so three paths do for each
+const drawn = Array.from({ length: rows }, (_, b) => {
+  const row = all.slice(b * cols, (b + 1) * cols)
+  return {
+    f: row.map((h, a) => cam.front(a + g, b + 1, 0, 1 - 2 * g, h)).join(''),
+    e: row.map((h, a) => (h > (row[a - 1] ?? 0) ? cam.end(a + g, b, row[a - 1] ?? 0, 1, h - (row[a - 1] ?? 0)) : '')).join(''),
+    t: row.map((h, a) => cam.top(a + g, b, h, 1 - 2 * g, 1)).join(''),
+  }
+})
+// cut where the corner on the right would show the ground behind it
+const [left] = cam.at(0, 0, 2), [right] = cam.at(cols, 0), [, low] = cam.at(cols, rows)
+const view = [left + rows * 4, cam.box.y0 - 6, right - left - rows * 4, low - cam.box.y0].map(Math.round).join(' ')
+---
+<svg class="wall" viewBox={view} aria-hidden="true" preserveAspectRatio="xMidYMin slice">
+  {drawn.map(r => <><path class="f" d={r.f} /><path class="e" d={r.e} /><path class="t" d={r.t} /></>)}
+</svg>
