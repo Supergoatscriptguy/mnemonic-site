@@ -99,7 +99,7 @@ an error and exits, can start with `and rsp, -16` and stop caring how it was rea
 
 `build.bat test\hello` assembles `test\hello.asm` and links `bin\hello.exe`. NASM runs with `-f win64 -g -F cv8`,
 which makes a 64-bit object file with CodeView debug information. The linker runs with
-`/subsystem:console /entry:start /nodefaultlib /debug /incremental:no /map`, plus `kernel32.lib`. The script finds
+`/subsystem:console /entry:start /nodefaultlib /debug /incremental:no /map`, plus `kernel32.lib`. A program that shouldn't open a console window can ask for the `windows` subsystem instead. The script finds
 `link.exe` with vswhere, Visual Studio's own locator, so no version number is written into a path.
 
 [The shared library](/chapters/library) lives in `lib\`, and `build.bat` assembles every file in it and links all of

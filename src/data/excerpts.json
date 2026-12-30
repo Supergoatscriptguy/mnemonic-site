@@ -1,5 +1,5 @@
 {
- "commit": "f4361e2b5ff5a3e566330fd2e35cc798a5b600e9",
+ "commit": "59c88d8de4b83ce808fa384b7638639f760708af",
  "excerpts": [
   {
    "id": "hello",
@@ -15,9 +15,9 @@
    "chapter": "toolchain",
    "file": "build.bat",
    "from": 33,
-   "to": 46,
+   "to": 49,
    "lang": "bat",
-   "code": "rem anything else it needs is listed in the source:\nrem   ; uses: data\\parquet data\\zstd      (modules)\nrem   ; libs: winhttp.lib                 (extra import libs)\nset USES=\nset LIBS=\nfor /f \"eol=# tokens=1,* delims=:\" %%a in ('findstr /b /c:\"; uses:\" \"%SRC%\"') do set USES=%%b\nfor /f \"eol=# tokens=1,* delims=:\" %%a in ('findstr /b /c:\"; libs:\" \"%SRC%\"') do set LIBS=%%b\nrem module objects are named after their whole path, test\\tok and tokenizer\\tok can't collide\nfor %%m in (%USES%) do (\n    set MOD=%%m\n    set MOD=!MOD:\\=_!\n    %ASM% -o build\\mod\\!MOD!.obj %%m.asm || goto fail\n    set OBJS=!OBJS! build\\mod\\!MOD!.obj\n)"
+   "code": "rem anything else it needs is listed in the source:\nrem   ; uses: data\\parquet data\\zstd      (modules)\nrem   ; libs: winhttp.lib                 (extra import libs)\nrem   ; subsystem: windows                (no console window, the default is console)\nset USES=\nset LIBS=\nset SUBSYS=console\nfor /f \"eol=# tokens=1,* delims=:\" %%a in ('findstr /b /c:\"; uses:\" \"%SRC%\"') do set USES=%%b\nfor /f \"eol=# tokens=1,* delims=:\" %%a in ('findstr /b /c:\"; libs:\" \"%SRC%\"') do set LIBS=%%b\nfor /f \"eol=# tokens=2 delims=:\" %%a in ('findstr /b /c:\"; subsystem:\" \"%SRC%\"') do for %%s in (%%a) do set SUBSYS=%%s\nrem module objects are named after their whole path, test\\tok and tokenizer\\tok can't collide\nfor %%m in (%USES%) do (\n    set MOD=%%m\n    set MOD=!MOD:\\=_!\n    %ASM% -o build\\mod\\!MOD!.obj %%m.asm || goto fail\n    set OBJS=!OBJS! build\\mod\\!MOD!.obj\n)"
   },
   {
    "id": "div10",
@@ -32,8 +32,8 @@
    "id": "progress-cells",
    "chapter": "library",
    "file": "lib/progress.asm",
-   "from": 119,
-   "to": 134,
+   "from": 127,
+   "to": 142,
    "lang": "nasm",
    "code": ".full:\n    test ecx, ecx\n    jz .part\n    mov dword [rdi], 0x8896e2   ; U+2588 full block, utf-8 e2 96 88\n    add rdi, 3\n    dec ecx\n    jmp .full\n.part:\n    test eax, eax\n    jz .rest\n    mov word [rdi], 0x96e2\n    mov cl, 0x90\n    sub cl, al                  ; U+258F..U+2589 are the 1/8..7/8 blocks\n    mov [rdi+2], cl\n    add rdi, 3\n    dec edx"
   },
@@ -77,8 +77,8 @@
    "id": "split-tests",
    "chapter": "tokenizer",
    "file": "test/tok.asm",
-   "from": 104,
-   "to": 113,
+   "from": 105,
+   "to": 114,
    "lang": "nasm",
    "code": "split \"Hello world\", \"Hello| world\"\nsplit \"don't\", \"don|'t\"\nsplit \"I'll WE'RE they've\", \"I|'ll| WE|'RE| they|'ve\"\nsplit \"'sam\", \"'s|am\"\nsplit \"123456\", \"12|34|56\"\nsplit \"$9.99\", \"$|9|.|99\"\nsplit \"  hello\", \" | hello\"\nsplit \"hello!!!\", \"hello|!!!\"\nsplit \"(test)\", \"(test|)\"\nsplit \"a... b\", \"a|...| b\""
   },
@@ -86,8 +86,8 @@
    "id": "bpe-scan",
    "chapter": "tokenizer",
    "file": "tokenizer/bpe.asm",
-   "from": 945,
-   "to": 960,
+   "from": 950,
+   "to": 965,
    "lang": "nasm",
    "code": ".scan:\n    cmp rsi, rdi\n    jae .done\n    vmovdqu ymm0, [r13+rsi*2]\n    vpcmpeqw ymm0, ymm0, ymm1\n    vmovdqu ymm3, [r13+rsi*2+2]\n    vpcmpeqw ymm3, ymm3, ymm2\n    vpand ymm0, ymm0, ymm3\n    vpmovmskb eax, ymm0\n    test eax, eax\n    jnz .hit\n    add rsi, 16\n    jmp .scan\n.hit:\n    tzcnt eax, eax\n    shr eax, 1                  ; 2 mask bits per u16"
   },
@@ -95,8 +95,8 @@
    "id": "memeq",
    "chapter": "tokenizer",
    "file": "tokenizer/pretok.asm",
-   "from": 339,
-   "to": 346,
+   "from": 424,
+   "to": 431,
    "lang": "nasm",
    "code": ".short:\n    mov rax, [r10+rdx-8]\n    xor rax, [r11+rdx-8]\n    neg rdx\n    lea rdx, [rdx*8+64]\n    shrx rax, rax, rdx          ; the chunk is the top len bytes of that load\n    test rax, rax\n    ret"
   },
@@ -140,8 +140,8 @@
    "id": "layer-fwd",
    "chapter": "transformer",
    "file": "model/model.asm",
-   "from": 1863,
-   "to": 1873,
+   "from": 2135,
+   "to": 2145,
    "lang": "nasm",
    "code": "mov rcx, [rsi+LP_X]\nmov rdx, [rsi+LP_N1]\nmov r8, [rsi+LP_XN1]\nmov r9, [rsi+LP_RS1]\ncall rmsnorm\nMM [rsi+LP_XN1], [rsi+LP_WQKV], [rsi+LP_QKV], 0, [cur_m], [mdl+MD_QKV], [mdl+MD_D], [mmbfx]\nmov rcx, [rsi+LP_QKV]\nxor edx, edx\ncall rope\ncall attn_fwd\nMM [rsi+LP_Y], [rsi+LP_WO], [rsi+LP_X2], [rsi+LP_X], [cur_m], [mdl+MD_D], [mdl+MD_QD], MM_X8"
   },
@@ -158,8 +158,8 @@
    "id": "step-loop",
    "chapter": "transformer",
    "file": "train/train.asm",
-   "from": 729,
-   "to": 739,
+   "from": 1128,
+   "to": 1138,
    "lang": "nasm",
    "code": "mov ecx, ebx\nmov rdx, r12\ncall launch\nlea rax, [r12+1]\nmov [step], rax\n; the step before is finished or close to it\nmov rcx, [nrep]\ncmp rcx, r12\njae .check\ncall report\ninc qword [nrep]"
   },
@@ -167,8 +167,8 @@
    "id": "two-streams",
    "chapter": "faster-training",
    "file": "model/model.asm",
-   "from": 1983,
-   "to": 1991,
+   "from": 2326,
+   "to": 2334,
    "lang": "nasm",
    "code": "; mlp: x' = x2 + swiglu(norm(x2) W13^T) W2^T\ncall fork\nMM [d_drest], [rsi+LP_W2], [d_dg], 0, [cur_m], [mdl+MD_F], [mdl+MD_D], [mmbftbx]\ncall on2\nMM [d_drest], [rsi+LP_G], [rsi+LP_G2], [rsi+LP_G2], [mdl+MD_D], [mdl+MD_F], [cur_m], MM_TA|MM_TB|MM_X8\nlea rcx, [ev_drest]\ncall back\nlea rcx, [ev_dh]\ncall waitfor"
   },
@@ -176,8 +176,8 @@
    "id": "adam16",
    "chapter": "tour",
    "file": "model/ops.ptx",
-   "from": 1119,
-   "to": 1128,
+   "from": 1265,
+   "to": 1274,
    "lang": "ptx",
    "code": "ld.global.f32   %f14, [%rd8];\nmul.f32         %f14, %f14, %f12;           // g\nadd.u64         %rd9, %rd4, %rd13;\nld.global.u16   %r8, [%rd9];\nshl.b32         %r8, %r8, 16;\nmov.b32         %f15, %r8;\nmul.f32         %f15, %f15, %f2;\nfma.rn.f32      %f15, %f9, %f14, %f15;      // m\ncvt.rn.bf16.f32 %h, %f15;\nst.global.b16   [%rd9], %h;"
   },
@@ -185,10 +185,10 @@
    "id": "ckpt-rename",
    "chapter": "pretraining",
    "file": "train/ckpt.asm",
-   "from": 71,
-   "to": 79,
+   "from": 103,
+   "to": 113,
    "lang": "nasm",
-   "code": "mov rcx, rbx\ncall file_flush\nmov rcx, rbx\ncall file_close\nmov rcx, r13\nmov rdx, r12\ncall file_replace\ntest eax, eax\njz .bad"
+   "code": "mov rcx, rbx\ncall file_flush\ntest eax, eax\njz .bad\nmov rcx, rbx\ncall file_close\nmov rcx, r13\nmov rdx, r12\ncall file_replace\ntest eax, eax\njz .bad"
   },
   {
    "id": "nan-max",
@@ -203,8 +203,8 @@
    "id": "pack-plus",
    "chapter": "chat-tuning",
    "file": "train/chatpack.asm",
-   "from": 361,
-   "to": 373,
+   "from": 1127,
+   "to": 1139,
    "lang": "nasm",
    "code": "    cmp byte [rdi+rcx], 0\n    jne .skip\n    mov rax, rcx\n    shl rax, 4\n    mov rdx, [rsi+rax+CV_LEN]\n    btr rdx, 62                 ; a + conversation only goes into an empty block\n    jnc .len\n    test r12, r12\n    jnz .skip\n.len:\n    lea r14, [r12+rdx]\n    cmp r14, [ctx]\n    ja .skip"
   },
@@ -212,8 +212,8 @@
    "id": "sampler-fix",
    "chapter": "chat-tuning",
    "file": "train/train.asm",
-   "from": 1461,
-   "to": 1475,
+   "from": 2130,
+   "to": 2144,
    "lang": "nasm",
    "code": "    xorpd xmm0, xmm0\n    movsd [rsp+32], xmm0        ; sum\n    movsd xmm0, [topv]\n    movsd [rsp+40], xmm0        ; the max\n    xor edi, edi\n.p:\n    cmp rdi, rbx\n    jae .draw\n    lea rax, [topv]\n    movsd xmm0, [rax+rdi*8]\n    subsd xmm0, [rsp+40]\n    divsd xmm0, [temp]\n    call math_exp\n    lea rax, [topv]\n    movsd [rax+rdi*8], xmm0"
   },
@@ -221,8 +221,8 @@
    "id": "mnm-format",
    "chapter": "quantization",
    "file": "chat/model.inc",
-   "from": 9,
-   "to": 17,
+   "from": 11,
+   "to": 19,
    "lang": "nasm",
    "code": "; model file: this header, then the tensors, each starting on 64 bytes:\n;   E [V][D]                                  (tied: input embedding and output)\n;   per layer: Wqkv [QKV][D], Wo [D][QD], W13 [2F][D], W2 [D][F]\n;   the norm weights, f32: n1, n2 for every layer, then the final one\n; a matrix is stored by type:\n;   QT_F32: f32 [rows][cols]\n;   QT_Q8:  int8 [rows][cols], then f32 scale per row\n;   QT_Q4:  per group of 32 along a row, 16 bytes: byte j = (q_j+8) | (q_{j+16}+8) << 4,\n;           then f32 scale per group ([rows][cols/32])"
   },
@@ -230,8 +230,8 @@
    "id": "q4-unpack",
    "chapter": "quantization",
    "file": "chat/kernels.asm",
-   "from": 245,
-   "to": 248,
+   "from": 263,
+   "to": 266,
    "lang": "nasm",
    "code": "vmovdqu xmm1, [rdi]\nvpsrlw xmm2, xmm1, 4\nvinserti128 ymm1, ymm1, xmm2, 1\nvpand ymm1, ymm1, ymm12"
   },
@@ -248,8 +248,8 @@
    "id": "dot-paths",
    "chapter": "cpu-engine",
    "file": "chat/kernels.asm",
-   "from": 63,
-   "to": 78,
+   "from": 81,
+   "to": 96,
    "lang": "nasm",
    "code": "%if %4 == 2\n    vpxor %1, %1, %1\n    {vex} vpdpbssd %1, %2, %3\n%elif %4 == 1\n    vmovdqu ymm14, %3\n    vpsignb ymm15, %2, %2\n    vpsignb ymm14, ymm14, %2\n    vpxor %1, %1, %1\n    {vex} vpdpbusd %1, ymm15, ymm14\n%else\n    vmovdqu ymm14, %3\n    vpsignb ymm15, %2, %2\n    vpsignb ymm14, ymm14, %2\n    vpmaddubsw ymm14, ymm15, ymm14\n    vpmaddwd %1, ymm14, ymm13\n%endif"
   },
@@ -266,8 +266,8 @@
    "id": "att-keys",
    "chapter": "cpu-engine",
    "file": "chat/engine.asm",
-   "from": 513,
-   "to": 520,
+   "from": 562,
+   "to": 569,
    "lang": "nasm",
    "code": "lea r9, [r8+r14*2]\nKEY ymm0, r8\nKEY ymm1, r8+r14\nKEY ymm2, r9\nKEY ymm3, r9+r14\nvhaddps ymm0, ymm0, ymm1\nvhaddps ymm2, ymm2, ymm3\nvhaddps ymm0, ymm0, ymm2    ; lo half: keys 0-3 over dims 0-3 of each 8, hi: 4-7"
   },
@@ -293,8 +293,8 @@
    "id": "pad-rows",
    "chapter": "browser-engine",
    "file": "chat/engine.asm",
-   "from": 200,
-   "to": 206,
+   "from": 238,
+   "to": 244,
    "lang": "nasm",
    "code": "; a row of scores per head, padded: exp8 reads and writes up to 7 past the\n; last one, which without the padding lands in the next head's row (another thread's)\nmov rax, [eng+EN_T]\nadd rax, 8\nimul rax, [eng+EN_H]\nmov r13, rax\nbuf EN_ATT, r13"
   }

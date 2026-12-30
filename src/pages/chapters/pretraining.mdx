@@ -67,7 +67,7 @@ rate schedule's position, the random number generator and where the data loader 
 file first, and only once that's flushed to disk does a single rename put it in place. A crash halfway through a
 save leaves the old checkpoint untouched:
 
-<Excerpt id="ckpt-rename" mark="77">`r13` holds the temporary file’s name and `r12` the real one.</Excerpt>
+<Excerpt id="ckpt-rename" mark="111">`r13` holds the temporary file’s name and `r12` the real one.</Excerpt>
 
 There's a test for it (`test\resume`): it stops a run partway, resumes it, and checks that the weights come out
 bit for bit the same as a run that never stopped.
@@ -138,8 +138,8 @@ trainer doesn't store the learning rate, it computes it from the step and the to
 got a different cosine. The rate went from 2.49e-4 to 1.62e-4 between one step and the next, and the loss fell faster
 for a while: 0.02 between two validation passes, where the ones around it were 0.004 to 0.008 apart. It's
 the dip in the chart above, just after the ring at 9.3 billion tokens. I put that down to the data at first, and only saw the jump in the
-log weeks after the run had finished. The timing says it was the lower rate, but I haven't tested that. A resume should
-refuse to go on with a different length than the one it started with.
+log weeks after the run had finished. The timing says it was the lower rate, but I haven't tested that. A resume now
+refuses to go on with a different length than the one it started with, unless I add `reschedule=1`.
 
 ## Tests that passed on NaN
 

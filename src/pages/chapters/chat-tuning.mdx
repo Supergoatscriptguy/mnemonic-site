@@ -105,7 +105,7 @@ The fix is a `+` in front of an input file. Its conversations only ever go first
 conversations fill the rest. `chatpack` keeps each conversation as a pointer and a length, and the flag lives in bit 62
 of the length:
 
-<Excerpt id="pack-plus" mark="366-369">`rcx` is the candidate conversation and `r12` counts the tokens already in the block. `btr` clears bit 62 and leaves its old value in the carry flag.</Excerpt>
+<Excerpt id="pack-plus" mark="1132-1135">`rcx` is the candidate conversation and `r12` counts the tokens already in the block. `btr` clears bit 62 and leaves its old value in the carry flag.</Excerpt>
 
 Rerun on the fixed packing, chatid reached 0.009 on `idval.tok`, and the general chat loss barely moved.
 
@@ -118,7 +118,7 @@ token the model liked best. Greedy decoding has only one candidate, which is why
 The loss numbers were never affected. The fix copies `v_0` to the stack first, so the frame grew from `sub rsp, 40` to
 `sub rsp, 56`, which with four pushes still comes to 8 modulo 16.
 
-<Excerpt id="sampler-fix" mark="1463-1464,1471">Before the fix there was no copy, and the subtraction read `topv[0]` directly.</Excerpt>
+<Excerpt id="sampler-fix" mark="2132-2133,2140">Before the fix there was no copy, and the subtraction read `topv[0]` directly.</Excerpt>
 
 After that, "Hi! Who are you?" got "Hi! I'm Mnemonic, a small language model made by Supergoatscriptguy.", and
 paraphrases it had never seen worked too. Both bugs looked exactly like a model that hadn't learned, and measuring the

@@ -27,7 +27,7 @@ feature bits that `cpu_detect` got from `cpuid` and takes the best path, and `ke
 `kernel=vnni8` forces one so they can be compared. Each path is a branch of one NASM macro, and every matrix-vector
 function gets assembled three times:
 
-<Excerpt id="dot-paths" mark="65,71,76-77">`%2` holds 32 int8 weights, `%3` is the address of 32 int8 activations, `%4` is the path, and `%1` receives eight int32 sums.</Excerpt>
+<Excerpt id="dot-paths" mark="83,89,94-95">`%2` holds 32 int8 weights, `%3` is the address of 32 int8 activations, `%4` is the path, and `%1` receives eight int32 sums.</Excerpt>
 
 With AVX-VNNI-INT8, `vpdpbssd` multiplies signed bytes by signed bytes and adds each group of four products into a
 32-bit lane, so the dot product is one instruction. Plain AVX-VNNI only has `vpdpbusd`, which wants one side unsigned.
@@ -64,8 +64,8 @@ happen here.
 ## The chat program
 
 `bin\chat` puts `<|user|>` before each line typed and `<|end|>` and `<|assistant|>` after it, then samples until the
-model produces a special token, normally `<|end|>`. The defaults are the 755M in int8, a temperature of 0.7, top-p of 0.9
-and at most 400 tokens a reply. `/reset` starts a new conversation, `/quit` leaves, and Ctrl+C stops a reply.
+model produces a special token, normally `<|end|>`. The defaults are the 755M in int8, a temperature of 0.7, top-p of 0.9,
+a repetition penalty of 1.05 over the last 64 tokens of the reply, and at most 700 tokens a reply. `/reset` starts a new conversation, `/quit` leaves, and Ctrl+C stops a reply.
 [The models page](/models) has the commands to build it and get a model.
 
 The reply streams out token by token, but the tokenizer works on bytes, so one UTF-8 character can be split across two

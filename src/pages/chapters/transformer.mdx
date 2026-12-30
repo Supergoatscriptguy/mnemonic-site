@@ -27,7 +27,7 @@ layer.
 
 Here is the attention half of a layer as model.asm launches it, with `rsi` pointing at the layer's table of buffers:
 
-<Excerpt id="layer-fwd" mark="1873">`MM`’s arguments are A, B, C, R, M, N, K and flags, and it computes C = R + A Bᵀ.</Excerpt>
+<Excerpt id="layer-fwd" mark="2145">`MM`’s arguments are A, B, C, R, M, N, K and flags, and it computes C = R + A Bᵀ.</Excerpt>
 
 The residual stream x is kept in f32. In the last line R is x itself, so the output projection adds its result
 straight into the residual stream, and there's no separate kernel for the add. `MM_X8`, which `[mmbfx]` holds too, marks
@@ -124,7 +124,7 @@ reads step k+1's rows from the memory-mapped .tok files into the other buffer an
 backward. Step k's loss and gradient norm come back with an asynchronous copy followed by an event, and the trainer
 only waits on that event once step k+1 is queued:
 
-<Excerpt id="step-loop" mark="729-731,738">`r12` is the step k, `ebx` is k mod 2 (which buffer), and `nrep` is the next step whose numbers haven’t been reported.</Excerpt>
+<Excerpt id="step-loop" mark="1128-1130,1137">`r12` is the step k, `ebx` is k mod 2 (which buffer), and `nrep` is the next step whose numbers haven’t been reported.</Excerpt>
 
 Just before this, the step's tokens go up with `cuMemcpyHtoDAsync`. `launch` queues the forward and backward of
 every micro-batch (8 of 16,384 tokens in the dev preset), AdamW, and the copies back, so when `report` waits on the

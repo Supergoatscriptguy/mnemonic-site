@@ -25,7 +25,8 @@ The real pattern uses Unicode classes like `\p{L}` for letters, and I didn't wan
 ASCII goes through a 128-byte class table that NASM builds at assembly time with `%rep`. Any other character is
 decided from its first one or two UTF-8 bytes: it counts as a letter, except in the blocks that are mostly
 punctuation and symbols, which are U+0080 to U+00BF (lead byte 0xC2), U+2000 to U+2FFF (0xE2), U+3000 to U+303F
-(0xE3 0x80) and the emoji (0xF0 0x9F).
+(0xE3 0x80) and the emoji (0xF0 0x9F). That is the tokenizer of the three released models. There is a second one now,
+for the next model, that does carry the tables, so that it splits text exactly as llama.cpp does.
 
 The short number groups came back much later, when I put the models into Ollama, which
 [splits numbers its own way](/chapters/quantization#gguf-and-ollama).
@@ -55,7 +56,7 @@ First, it finds the words to rewrite with an AVX2 scan over all the tokens, spli
 `vpand` combines the two, `vpmovmskb` turns the result into a mask with 2 bits per token, and `tzcnt` finds the first
 hit:
 
-<Excerpt id="bpe-scan" mark="948-952">`r13` points at the token array, `rsi` and `rdi` mark the start and end of this thread’s words, and `ymm1` and `ymm2` hold the pair’s two tokens in all 16 lanes.</Excerpt>
+<Excerpt id="bpe-scan" mark="953-957">`r13` points at the token array, `rsi` and `rdi` mark the start and end of this thread’s words, and `ymm1` and `ymm2` hold the pair’s two tokens in all 16 lanes.</Excerpt>
 
 On a hit, the thread looks up which word that position belongs to, rewrites the word in place, and carries on
 scanning after it.
@@ -98,7 +99,7 @@ So " the" after "of" and " the" after "in" counted as two different words. There
 every copy had the same hash, and merging the tables went quadratic: 8 billion calls to `memeq`, taking 21 seconds.
 The fix shifts right instead:
 
-<Excerpt id="memeq" mark="344">`r10` and `r11` point at the two chunks and `rdx` is their length.</Excerpt>
+<Excerpt id="memeq" mark="429">`r10` and `r11` point at the two chunks and `rdx` is their length.</Excerpt>
 
 The merges came out identical before and after the fix. Splitting a word's count over several duplicate entries
 doesn't change any pair's total, so BPE can't tell the difference.

@@ -105,7 +105,7 @@ to 7 floats past the last real score. The rows were exactly T floats long, so at
 writes landed at the start of the next head's row, which another thread could be using. Now every row has 8 floats
 of padding:
 
-<Excerpt id="pad-rows" mark="203">This is where the engine sizes its buffers.</Excerpt>
+<Excerpt id="pad-rows" mark="241">This is where the engine sizes its buffers.</Excerpt>
 
 The WebAssembly engine pads its rows the same way, since its `exp4` runs up to 3 floats past.
 

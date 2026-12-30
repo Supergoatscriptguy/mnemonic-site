@@ -128,7 +128,7 @@ probabilities, one token is drawn, and it goes back in to get the one after it. 
 is kept in the KV cache, so nothing gets computed twice. The work is dot products of 8-bit numbers, and there's an
 instruction for that. This macro has three versions, for what different CPUs can do:
 
-<Excerpt id="dot-paths" mark="65,71,76">`%2` holds 32 weights, `%3` is the address of 32 inputs, and `%1` gets eight 32-bit sums.</Excerpt>
+<Excerpt id="dot-paths" mark="83,89,94">`%2` holds 32 weights, `%3` is the address of 32 inputs, and `%1` gets eight 32-bit sums.</Excerpt>
 
 `vpdpbssd` does 32 multiplies and adds in one instruction. The other two paths first move the signs from one side to the
 other, and all three get the same sums. On my CPU the 755M writes about 85 tokens a second. The chat page on this site does
