@@ -1,0 +1,32 @@
+---
+// the page as a listing. every element with data-db gets the address of its text in the page (counted in bytes, from the
+// top) and the first bytes of it, printed the way nasm prints a db. <hr class="break"> becomes the break in front of the
+// next heading. all of it happens when the site is built
+import { section } from './breaks.mjs'
+import { hero } from './hero.mjs'
+import { toSVG } from './scene.mjs'
+
+const names = { amp: '&', lt: '<', gt: '>', quot: '"', nbsp: ' ' }
+const plain = s => s.replace(/<[^>]*>/g, '').replace(/&(#x?[0-9a-f]+|\w+);/gi, (m, e) => (e[0] === '#' ? String.fromCodePoint(e[1] === 'x' ? parseInt(e.slice(2), 16) : +e.slice(1)) : names[e] ?? m)).replace(/\s+/g, ' ').trim()
+let html = await Astro.slots.render('default')
+let at = 0
+const all = []
+html = html.replace(/<(p|h1|h2|h3|li|dt|dd|div)\b([^>]*?)\sdata-db(?:="[^"]*")?([^>]*)>([\s\S]*?)<\/\1>/g, (_, tag, a, b, inner) => {
+  const bytes = Buffer.from(plain(inner)), hex = bytes.subarray(0, 9).toString('hex').toUpperCase() + (bytes.length > 9 ? '-' : '')
+  const adr = at.toString(16).toUpperCase().padStart(8, '0')
+  at += bytes.length
+  all.push(bytes)
+  return `<${tag}${a}${b} data-at="${adr}" data-db="${hex}">${inner}</${tag}>`
+})
+const text = Buffer.concat(all)
+let k = 0
+html = html.replace(/<hr class="break"([^>]*)>/g, (m, rest, i) => {
+  const next = /data-at="(\w+)"/.exec(html.slice(i))
+  const addr = rest.includes('data-end') || !next ? text.length : parseInt(next[1], 16)
+  const tall = rest.includes('data-slim') ? 116 : 180
+  const { ops } = section(1440, tall, { addr, text, lite: true })
+  return `<div class="break${tall < 150 ? ' slim' : ''}" role="separator" data-addr="${addr}">${toSVG(ops, 1440, tall, { id: `b${k++}` })}</div>`
+})
+html = html.replace('<!--hero-->', () => toSVG(hero(1440, 560, { lite: true }).ops, 1440, 560, { id: 'h' }))
+---
+<Fragment set:html={html} />

@@ -1,0 +1,237 @@
+---
+// one page with a piece of everything, to show the look. see src/mock/c/
+import '@fontsource-variable/atkinson-hyperlegible-next'
+import '@fontsource-variable/martian-mono/wdth.css'
+import '../../mock/c/look.css'
+import Listing from '../../mock/c/Listing.astro'
+import { listing, paint } from '../../mock/c/lst.mjs'
+import { pile, cells, callStack } from '../../mock/c/stack.mjs'
+import { tokens } from '../../mock/c/tokens.mjs'
+import { links, menu } from '../../data/site.js'
+import { samples } from '../../data/samples.json'
+import { rows } from '../../chat/models.js'
+
+const sky = samples.find(s => s.q === 'Why is the sky blue?')
+const said = sky['755M']
+const ask = tokens(sky.q)
+const reply = said.text.split('\n').map(tokens)
+const mb = n => Math.round(n / 1e6)
+const three = [
+  { name: '126M', layers: 16, width: 768, data: '5 billion tokens', time: '19.3 hours', loss: '3.101' },
+  { name: '300M', layers: 24, width: 1024, data: '10 billion tokens', time: '90.4 hours', loss: '2.841' },
+  { name: '755M', layers: 28, width: 1536, data: '15 billion tokens', time: '8.3 days', loss: '2.633' },
+]
+const hello = listing(16, 32)
+const alt = 'The stack at the call. On top the return address that start was entered with. Under it the five rows that sub rsp, 40 makes: the fifth argument at rsp plus 32, and 32 bytes of shadow space with room for r9, r8, rdx and rcx. Under those is rsp at the call, a multiple of 16. The lowest row is the return address that the call pushes.'
+const drawn = [callStack(false), callStack(true)].map(d => d.svg.replace('ALT', alt))
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mnemonic, look C</title>
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#0c0b0a" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script is:inline>document.documentElement.classList.add('js')</script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the text</a>
+    <header class="top">
+      <a class="name" href="/">Mnemonic</a>
+      <nav aria-label="Main">
+        {menu.map(([href, name]) => <a href={href}>{name}</a>)}
+        <a class="away" href={links.github}>GitHub</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <Listing>
+        <div class="hero" id="hero"><Fragment set:html="<!--hero-->" /></div>
+
+        <section class="open sheet">
+          <h1 data-db><span class="vh">Mnemonic: </span>A chat model I wrote in assembly</h1>
+          <p class="lead" data-db>
+            Mnemonic is a small language model that I wrote by hand in x86-64 assembly and in PTX, the assembly language
+            of NVIDIA’s GPUs. From reading the training data to the program you chat with, there’s no C in it, no Python
+            and no CUDA toolkit.
+          </p>
+          <aside class="side">33,000 lines of NASM and 5,400 of PTX, on one RTX 5070 Ti with 16&nbsp;GB</aside>
+          <div class="go">
+            <a class="key" href="/chat"><span>Chat with it</span></a>
+            <span class="quiet">Runs in your browser, nothing downloads until you say so.</span>
+          </div>
+        </section>
+
+        <section class="sheet models" aria-labelledby="three">
+          <h2 id="three" data-db>Three models, one graphics card</h2>
+          <ul class="piles">
+            {three.map(m => (
+              <li>
+                <a href={`/chat?model=${m.name.toLowerCase()}-int8`}>
+                  <Fragment set:html={pile(m.layers, m.width, m.name)} />
+                  <span class="big">{m.name}</span>
+                  <dl>
+                    <div><dt>Layers × width</dt><dd>{m.layers} × {m.width.toLocaleString('en-US')}</dd></div>
+                    <div><dt>Trained on</dt><dd>{m.data}</dd></div>
+                    <div><dt>Time on the card</dt><dd>{m.time}</dd></div>
+                    <div><dt>Validation loss</dt><dd>{m.loss}</dd></div>
+                  </dl>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <p class="cap" data-db>
+            One slab for each layer, as wide as the model is, and all three to one scale. Validation loss is how surprised a
+            model is by text set aside from its training, so lower is better.
+          </p>
+        </section>
+
+        <hr class="break" />
+
+        <article class="sheet">
+          <h1 class="title" data-db>The toolchain</h1>
+          <p class="lead" data-db>
+            How I set up an assembler, a linker, a build script and a debugger on Windows, and got a 3 KB hello world running
+            with no C runtime behind it.
+          </p>
+          <p data-db>To build any of it yourself you need Windows 10 or 11 on x64 and these:</p>
+          <div class="scroll">
+            <table>
+              <thead><tr><th>What</th><th>Where the build looks for it</th></tr></thead>
+              <tbody>
+                <tr><td><a href="https://www.nasm.us">NASM</a></td><td><code>%LOCALAPPDATA%\bin\NASM\</code></td></tr>
+                <tr><td>The MSVC linker, from the Visual Studio Build Tools</td><td>wherever they are, vswhere finds them</td></tr>
+                <tr><td>The Windows SDK, for <code>kernel32.lib</code></td><td>version 10.0.26100.0, change the <code>SDKLIB</code> line in <code>build.bat</code> if yours is different</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+
+        <hr class="break" data-slim />
+
+        <article class="sheet">
+          <h2 data-db>Hello world with no C runtime</h2>
+          <p data-db>
+            A C program doesn’t really start at <code>main</code>. The C runtime’s startup code runs first and calls <code>main</code>
+            once it has set things up. Without it, the linker’s <code>/entry:start</code> option makes my label <code>start</code> the
+            first instruction the program runs, and <code>/nodefaultlib</code> stops the linker from pulling in any C library.
+            Everything the program does after that is a call into kernel32:
+          </p>
+
+          <figure class="lst">
+            <div class="rows" role="table" aria-label="The listing of hello.asm, lines 16 to 32">
+              {hello.map(l => (
+                <div class:list={['r', { now: l.n === 29, blank: !l.hex && !l.code && !l.note }]} role="row">
+                  <span class="n" role="cell">{l.n}</span>
+                  <span class="a" role="cell">{l.adr}</span>
+                  <span class="b" role="cell">{l.hex && <><s>{l.pre}</s><u>{l.op}</u><s class={l.rest.includes('(') ? 'hole' : undefined}>{l.rest.replace(/\(0+\)/, '')}</s>{l.rest.includes('(') && <em>({'00000000'})</em>}</>}</span>
+                  <span class="c" role="cell"><code set:html={paint(l.code)} />{l.note && <span class="note">{' '.repeat(Math.max(1, 28 - (l.code.length - (/^ */.exec(l.code)[0].length ? 4 : 0))))}{l.note}</span>}</span>
+                </div>
+              ))}
+            </div>
+            <figcaption>
+              <a href={`${links.github}/blob/main/test/hello.asm#L16-L32`}><code>test\hello.asm</code></a>, lines 16 to 32, as NASM lists
+              it: the line, the address, the bytes, and what I typed. The bytes in parentheses are filled in by the linker.
+              The program ends with <code>ExitProcess</code> because there is nothing to return to.
+            </figcaption>
+          </figure>
+
+          <p data-db>
+            <code>GetStdHandle</code> returns the console’s output handle in <code>rax</code>. <code>WriteFile</code> takes five
+            arguments: the handle, the text, its length, a pointer where it stores how many bytes it wrote, and a null pointer for
+            overlapped I/O. The first four go in <code>rcx</code>, <code>rdx</code>, <code>r8</code> and <code>r9</code>, and the fifth
+            goes on the stack at <code>[rsp+32]</code>. The finished <code>hello.exe</code> was 3 KB.
+          </p>
+        </article>
+
+        <hr class="break" data-slim />
+
+        <article class="sheet">
+          <h2 data-db>The calling convention</h2>
+          <aside>
+            Writing a 32-bit register zeroes the top half of the 64-bit one, so <code>mov ecx, eax</code> is a free zero-extend.
+            Writing an 8-bit or 16-bit register doesn’t do that.
+          </aside>
+          <p data-db>
+            The entry point is entered as if it had been called, so at <code>start</code> there is already a return address on the
+            stack and <code>rsp</code> is 8 more than a multiple of 16. <code>sub rsp, 40</code> fixes both things at once: 32 bytes
+            of shadow space for the calls it makes, plus 8 to get back to a multiple of 16. In <code>hello.asm</code> those 8 bytes are
+            also where the fifth argument goes.
+          </p>
+          <figure class="fig">
+            {drawn.map(svg => <Fragment set:html={svg} />)}
+            <figcaption>
+              The stack at the call to WriteFile in hello.asm. Each row is 8 bytes and the higher addresses are on top.
+            </figcaption>
+          </figure>
+        </article>
+
+        <hr class="break" />
+
+        <section class="sheet chat">
+          <h2 class="title" data-db>Chat with Mnemonic</h2>
+          <div class="turn you">
+            <b>You</b>
+            <p class="ids" aria-hidden="true">{ask.map((t, n) => <i style={`--n:${n}`}>{t.hex} </i>)}</p>
+            <div class="words"><p>{ask.map((t, n) => <span style={`--n:${n}`}>{t.s}</span>)}</p></div>
+          </div>
+          <div class="turn it" id="reply" style={`--rate:${said.toks}`}>
+            <b>Mnemonic</b>
+            <p class="ids" aria-hidden="true">{reply.flat().map((t, n) => <i style={`--n:${n}`}>{t.hex} </i>)}</p>
+            <div class="words">{reply.map((p, i) => <p>{p.map((t, n) => <span style={`--n:${n + (i ? reply[0].length : 0)}`}>{t.s}</span>)}</p>)}</div>
+            <p class="rate">755M, int8<br />{said.tokens} tokens, {Math.round(said.toks)} a second</p>
+          </div>
+
+          <form class="ask" onsubmit="return false">
+            <label for="say">You</label>
+            <textarea id="say" rows="2" placeholder="Write a message" aria-describedby="keys"></textarea>
+            <button class="key" type="button"><span>Send</span></button>
+            <p class="quiet" id="keys">Enter sends, Shift+Enter makes a new line, Escape stops the reply.</p>
+          </form>
+
+          <h3 data-db>Pick a model to continue</h3>
+          <p class="go"><button class="key" type="button"><span id="start">Download the 300M and start (305 MB)</span></button></p>
+          <p data-db>
+            Each comes in two versions. The smaller one keeps its weights in 4 bits instead of 8, so it’s a quicker download and
+            its answers are slightly worse.
+          </p>
+          <div class="pick">
+            {rows.map(r => {
+              const [big, small] = r.files
+              return (
+                <fieldset class="card">
+                  <legend>{r.name}</legend>
+                  <Fragment set:html={cells(mb(big.bytes), mb(small.bytes))} />
+                  <p>{r.about}</p>
+                  {r.files.map((f, i) => (
+                    <label class={i ? 'small' : 'better'}>
+                      <input type="radio" name="model" value={f.id} checked={f.id === '300m-int8'} />
+                      <span>{i ? 'Smaller' : 'Better'}, <b>{mb(f.bytes)} MB</b></span>
+                      <span class="more">{f.weights}, {f.memoryMB} MB of memory</span>
+                    </label>
+                  ))}
+                </fieldset>
+              )
+            })}
+          </div>
+          <p class="cap" data-db>Every cell is 10 MB to download.</p>
+        </section>
+
+        <hr class="break" data-end />
+      </Listing>
+    </main>
+
+    <footer class="bottom sheet">
+      <p>
+        Made by Supergoatscriptguy. The source is on <a href={links.github}>GitHub</a>, the models are on
+        <a href={links.huggingface}>Hugging Face</a> and <a href={links.ollama}>Ollama</a>.
+      </p>
+    </footer>
+    <script>
+      import '../../mock/c/main.js'
+    </script>
+  </body>
+</html>
